@@ -41,10 +41,16 @@ class LocalFileStoreMock(FileStore):
     def store_generated_document(self, content: bytes, purpose: str) -> str:
         return self._write(content)
 
+    def discard_prepared(self, key: str) -> None:
+        self._path(key).unlink(missing_ok=True)
+
     def open(self, key: str) -> BinaryIO:
+        return self._path(key).open("rb")
+
+    def _path(self, key: str) -> Path:
         if UUID(key).hex != key:
             raise ValueError("Invalid storage key")
-        return (self._directory / key).open("rb")
+        return self._directory / key
 
     def _write(self, content: bytes) -> str:
         if self._fail_next_write:
