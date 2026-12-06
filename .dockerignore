@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 .venv
+**/.venv
+.local
+**/.local
 **/__pycache__
 .pytest_cache
 **/node_modules

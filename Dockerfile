@@ -7,8 +7,11 @@ WORKDIR /backend
 
 COPY backend/pyproject.toml ./
 COPY backend/src ./src
+COPY backend/alembic.ini ./alembic.ini
+COPY backend/alembic ./alembic
 RUN pip install --no-cache-dir . \
-    && useradd --create-home appuser
+    && useradd --create-home appuser \
+    && install -d -o appuser /backend/.local/mock-files
 
 USER appuser
 EXPOSE 8000

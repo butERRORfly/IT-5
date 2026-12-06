@@ -2,6 +2,11 @@ services:
   api:
     build:
       context: .
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://rental:rental_local@postgres:5432/rental}
+      MOCK_FILES_DIRECTORY: /backend/.local/mock-files
+    volumes:
+      - mock_files:/backend/.local/mock-files
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     healthcheck:
@@ -41,3 +46,4 @@ services:
 volumes:
   postgres_data:
   s3_data:
+  mock_files:
