@@ -7,18 +7,39 @@
 ## Структура репозитория
 
 ```text
-.
-├── Assets/
-│   └── Diagrams/
-│       ├── car_rental_system_v4.drawio
-│       └── car_rental_system_v4.pdf
-├── docs/
-│   ├── report.docx
-│   └── report.pdf
-└── README.md
+ .
+├──  assets
+│   └──  diagrams
+├──  backend
+│   ├── 󰣞 src
+│   │   ├──  adapters
+│   │   │   └──  entrypoints
+│   │   │       └──  api
+│   │   │           └──  v1
+│   │   │               ├──  health
+│   │   │               ├──  index
+│   │   │               └──  schemas
+│   │   │                   ├──  requests
+│   │   │                   └──  responses
+│   │   ├──  application
+│   │   │   ├──  ports
+│   │   │   └──  services
+│   │   ├──  core
+│   │   ├──  domain
+│   │   │   └──  models
+│   │   └──  infrastructure
+│   │       ├──  constants
+│   │       └──  database
+│   │           ├──  repositories
+│   │           └──  statements
+│   ├──  static
+│   └──  templates
+│       └──  includes
+├──  docs
+└──  frontend
 ```
 
-- `Assets/Diagrams/` — исходные диаграммы в формате draw.io и их экспорт в PDF: модели данных, потоков данных и процессов, архитектура и технический проект.
+- `assets/diagrams` — исходные диаграммы в формате draw.io и их экспорт в PDF: модели данных, потоков данных и процессов, архитектура и технический проект.
 - `docs/` — отчёт с описанием системы, техническим заданием, моделью качества, программой и методикой испытаний и приложениями; доступен в Word и PDF.
 
 ## Исполнители
