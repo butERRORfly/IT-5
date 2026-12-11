@@ -1,0 +1,45 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    ports:
+      - "${API_BIND_HOST}:${API_HOST_PORT}:${UVICORN_PORT}"
+    environment:
+      UVICORN_PORT: "${UVICORN_PORT}"
+      DB_HOST: db
+      DB_PORT: "${POSTGRES_PORT}"
+      DB_NAME: "${POSTGRES_DB}"
+      DB_USER: "${DB_APP_USER}"
+      DB_PASSWORD: "${DB_APP_PASSWORD}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: "${POSTGRES_IMAGE}"
+    command: [ "postgres", "-p", "${POSTGRES_PORT}" ]
+    environment:
+      PGPORT: "${POSTGRES_PORT}"
+      POSTGRES_DB: "${POSTGRES_DB}"
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      DB_APP_USER: "${DB_APP_USER:?DB_APP_USER is required}"
+      DB_APP_PASSWORD: "${DB_APP_PASSWORD:?DB_APP_PASSWORD is required}"
+      DB_MIGRATOR_PASSWORD: "${DB_MIGRATOR_PASSWORD}"
+    volumes:
+      - type: bind
+        source: ./init-db.sql
+        target: /docker-entrypoint-initdb.d/10-app-role.sql
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: [ "CMD-SHELL", 'pg_isready -h 127.0.0.1 -p "$$PGPORT" -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' ]
+      interval: "${DB_HEALTHCHECK_INTERVAL}"
+      timeout: "${DB_HEALTHCHECK_TIMEOUT}"
+      retries: "${DB_HEALTHCHECK_RETRIES}"
+      start_period: "${DB_HEALTHCHECK_START_PERIOD}"
+
+volumes:
+  pgdata:
