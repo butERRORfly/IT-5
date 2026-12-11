@@ -52,7 +52,15 @@
 Наполнить `.env`-файл необходимыми секретами и выполнить в ./backend:
 
 ```shell
-docker compose up --build -d
+docker compose --env-file backend/.env -f backend/docker-compose.yml up --build -d
+```
+
+Чтобы сгенерировать _новые_ миграции, из корня проекта выполнить:
+
+```shell
+docker compose --env-file backend/.env -f backend/docker-compose.yml \
+  run --rm --build -v "$PWD/migrations:/app/migrations" \
+  migrations alembic revision --autogenerate -m "ОПИСАНИЕ МИГРАЦИИ (пример: create access table)"
 ```
 
 ## Исполнители

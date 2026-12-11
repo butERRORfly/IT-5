@@ -12,5 +12,7 @@ RUN uv sync --locked --no-dev --no-install-project --no-cache
 COPY backend/src ./backend/src
 COPY backend/templates ./backend/templates
 COPY backend/static ./backend/static
+COPY alembic.ini ./
+COPY migrations ./migrations
 
 CMD ["python", "-m", "uvicorn", "backend.src.main:app", "--host", "0.0.0.0"]

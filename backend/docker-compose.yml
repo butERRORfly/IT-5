@@ -1,8 +1,10 @@
+x-backend-build: &backend-build
+  context: ..
+  dockerfile: backend/Dockerfile
+
 services:
   api:
-    build:
-      context: ..
-      dockerfile: backend/Dockerfile
+    build: *backend-build
     ports:
       - "${API_BIND_HOST}:${API_HOST_PORT}:${UVICORN_PORT}"
     environment:
@@ -12,6 +14,19 @@ services:
       DB_NAME: "${POSTGRES_DB}"
       DB_USER: "${DB_APP_USER}"
       DB_PASSWORD: "${DB_APP_PASSWORD}"
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+
+  migrations:
+    build: *backend-build
+    command: [ "alembic", "upgrade", "head" ]
+    environment:
+      MIGRATION_DB_HOST: db
+      MIGRATION_DB_PORT: "${POSTGRES_PORT}"
+      MIGRATION_DB_NAME: "${POSTGRES_DB}"
+      MIGRATION_DB_USER: "${POSTGRES_USER}"
+      MIGRATION_DB_PASSWORD: "${POSTGRES_PASSWORD}"
     depends_on:
       db:
         condition: service_healthy
@@ -34,6 +49,8 @@ services:
         read_only: true
         bind:
           create_host_path: false
+    ports:
+      - "127.0.0.1:5438:${POSTGRES_PORT}"
     healthcheck:
       test: [ "CMD-SHELL", 'pg_isready -h 127.0.0.1 -p "$$PGPORT" -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' ]
       interval: "${DB_HEALTHCHECK_INTERVAL}"
