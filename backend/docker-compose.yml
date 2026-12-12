@@ -15,7 +15,7 @@ services:
       DB_USER: "${DB_APP_USER}"
       DB_PASSWORD: "${DB_APP_PASSWORD}"
     depends_on:
-      migrations:
+      db-setup:
         condition: service_completed_successfully
 
   migrations:
@@ -31,6 +31,29 @@ services:
       db:
         condition: service_healthy
 
+  db-setup:
+    image: "${POSTGRES_IMAGE}"
+    entrypoint: [ "psql" ]
+    command: [ "-X", "-f", "/setup/init-db.sql" ]
+    environment:
+      PGHOST: db
+      PGPORT: "${POSTGRES_PORT}"
+      PGDATABASE: "${POSTGRES_DB}"
+      PGUSER: "${POSTGRES_USER}"
+      PGPASSWORD: "${POSTGRES_PASSWORD}"
+      DB_APP_USER: "${DB_APP_USER:?DB_APP_USER is required}"
+      DB_APP_PASSWORD: "${DB_APP_PASSWORD:?DB_APP_PASSWORD is required}"
+    volumes:
+      - type: bind
+        source: ./init-db.sql
+        target: /setup/init-db.sql
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+
   db:
     image: "${POSTGRES_IMAGE}"
     command: [ "postgres", "-p", "${POSTGRES_PORT}" ]
@@ -39,16 +62,7 @@ services:
       POSTGRES_DB: "${POSTGRES_DB}"
       POSTGRES_USER: "${POSTGRES_USER}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
-      DB_APP_USER: "${DB_APP_USER:?DB_APP_USER is required}"
-      DB_APP_PASSWORD: "${DB_APP_PASSWORD:?DB_APP_PASSWORD is required}"
       DB_MIGRATOR_PASSWORD: "${DB_MIGRATOR_PASSWORD}"
-    volumes:
-      - type: bind
-        source: ./init-db.sql
-        target: /docker-entrypoint-initdb.d/10-app-role.sql
-        read_only: true
-        bind:
-          create_host_path: false
     ports:
       - "127.0.0.1:5438:${POSTGRES_PORT}"
     healthcheck:

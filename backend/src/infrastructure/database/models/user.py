@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import DateTime, String, func, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from backend.src.domain.models.base import Base
+from backend.src.infrastructure.database.models.base import Base
 
 
 class User(Base):

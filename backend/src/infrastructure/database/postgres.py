@@ -1,8 +1,6 @@
-from contextlib import AbstractContextManager
-
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import sessionmaker
 
 from backend.src.core.config import settings
 
@@ -19,7 +17,3 @@ engine = create_engine(
 )
 
 session_factory = sessionmaker(bind=engine)
-
-
-def write_transaction() -> AbstractContextManager[Session]:
-    return session_factory.begin()

@@ -3,7 +3,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from backend.src.domain.models.base import Base
+from backend.src.infrastructure.database.models.base import Base
 
 
 class Role(Base):
