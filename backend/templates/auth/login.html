@@ -1,10 +1,15 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Title</title>
-</head>
-<body>
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
 
-</body>
-</html>
+{% block content %}
+<section class="auth-form mx-auto">
+    <h1 class="h3 mb-3">Вход</h1>
+    {% if registered %}
+    <p class="alert alert-success" role="status">Аккаунт создан. Войдите со своим логином и паролем.</p>
+    {% endif %}
+    {% with form_action=url_for('login').path, success_url=url_for('profile_page').path,
+            password_autocomplete="current-password", submit_label="Войти" %}
+    {% include "auth/form.html" %}
+    {% endwith %}
+</section>
+{% endblock %}

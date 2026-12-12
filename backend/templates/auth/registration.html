@@ -1,10 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Title</title>
-</head>
-<body>
+{% extends "base.html" %}
+{% block title %}Регистрация{% endblock %}
 
-</body>
-</html>
+{% block content %}
+<section class="auth-form mx-auto">
+    <h1 class="h3 mb-3">Регистрация</h1>
+    {% with form_action=url_for('register').path, success_url=url_for('login_page').path ~ "?registered=1",
+            password_autocomplete="new-password", submit_label="Зарегистрироваться" %}
+    {% include "auth/form.html" %}
+    {% endwith %}
+</section>
+{% endblock %}

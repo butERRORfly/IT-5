@@ -1,4 +1,11 @@
-<header>
-    <p>Логотип</p>
-    <nav>Нав-бар</nav>
+<header class="site-band">
+    <nav class="site-container d-flex flex-wrap align-items-center gap-2 py-3" aria-label="Основная навигация">
+        <a class="navbar-brand me-auto" href="{{ url_for('index').path }}">САС</a>
+        {% if current_login is not none %}
+        <a class="btn btn-outline-light btn-sm" href="{{ url_for('profile_page').path }}">Профиль</a>
+        {% else %}
+        <a class="btn btn-outline-light btn-sm" href="{{ url_for('login_page').path }}">Войти</a>
+        <a class="btn btn-outline-light btn-sm" href="{{ url_for('registration_page').path }}">Регистрация</a>
+        {% endif %}
+    </nav>
 </header>
