@@ -19,6 +19,7 @@ from backend.src.adapters.entrypoints.api.v1.schemas.responses.user import (
 )
 from backend.src.application.exceptions.user import InvalidCredentials
 from backend.src.application.services.login_user import LoginUser
+from backend.src.infrastructure.constants.constants import SESSION_COOKIE_NAME
 
 router = APIRouter(prefix="/auth")
 
@@ -51,7 +52,7 @@ def login(
         return invalid_credentials_response(exc, request_id)
 
     response.set_cookie(
-        key="session",
+        key=SESSION_COOKIE_NAME,
         value=result.token,
         expires=result.expires_at,
         path="/api/v1",

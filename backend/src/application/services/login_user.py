@@ -1,6 +1,5 @@
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from hashlib import sha256
 from secrets import token_urlsafe
 from uuid import UUID, uuid4
 
@@ -8,7 +7,7 @@ from backend.src.application.exceptions.user import InvalidCredentials
 from backend.src.application.ports.password_hash import PasswordHasherABC
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.domain.user import UserStatus
-from backend.src.domain.user_session import UserSession
+from backend.src.domain.user_session import UserSession, hash_session_token
 
 
 @dataclass(frozen=True)
@@ -62,7 +61,7 @@ class LoginUser:
             user_session = UserSession(
                 id=uuid4(),
                 user_id=current_user.id,
-                session_token_hash=sha256(token.encode("ascii")).digest(),
+                session_token_hash=hash_session_token(token),
                 created_at=now,
                 expires_at=now + self._session_ttl,
             )

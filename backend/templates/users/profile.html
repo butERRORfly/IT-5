@@ -1,10 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Title</title>
-</head>
-<body>
+{% extends "base.html" %}
+{% block title %}Профиль{% endblock %}
 
-</body>
-</html>
+{% block content %}
+<section>
+    <h1 class="h3 mb-3">Профиль</h1>
+    <p>Логин: <strong>{{ current_login }}</strong></p>
+</section>
+{% endblock %}

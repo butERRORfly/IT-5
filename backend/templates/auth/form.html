@@ -1,0 +1,15 @@
+<form action="{{ form_action }}" method="post" data-auth-form data-success-url="{{ success_url }}">
+    <div class="mb-3">
+        <label class="form-label" for="login">Логин</label>
+        <input class="form-control" id="login" name="login" type="text" autocomplete="username"
+               maxlength="50" required>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="password">Пароль</label>
+        <input class="form-control" id="password" name="password" type="password"
+               autocomplete="{{ password_autocomplete }}" required>
+    </div>
+    <p class="alert alert-danger" role="alert" data-form-error hidden></p>
+    <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
+</form>
+<script src="{{ url_for('static', path='/auth.js').path }}" defer></script>

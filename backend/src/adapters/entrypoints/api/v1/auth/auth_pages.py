@@ -1,0 +1,45 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import RedirectResponse
+
+from backend.src.adapters.entrypoints.api.v1.dependencies import get_current_user_or_none
+from backend.src.adapters.entrypoints.api.v1.templates import render_page
+from backend.src.domain.user import User
+
+router = APIRouter(include_in_schema=False)
+
+
+@router.get("/auth/login")
+def login_page(
+        request: Request,
+        current_user: Annotated[User | None, Depends(get_current_user_or_none)],
+) -> Response:
+    if current_user is not None:
+        return RedirectResponse(request.url_for("profile_page").path, status_code=303)
+    return render_page(
+        request,
+        "auth/login.html",
+        current_user,
+        registered=request.query_params.get("registered") == "1",
+    )
+
+
+@router.get("/auth/register")
+def registration_page(
+        request: Request,
+        current_user: Annotated[User | None, Depends(get_current_user_or_none)],
+) -> Response:
+    if current_user is not None:
+        return RedirectResponse(request.url_for("profile_page").path, status_code=303)
+    return render_page(request, "auth/registration.html", current_user)
+
+
+@router.get("/users/profile")
+def profile_page(
+        request: Request,
+        current_user: Annotated[User | None, Depends(get_current_user_or_none)],
+) -> Response:
+    if current_user is None:
+        return RedirectResponse(request.url_for("login_page").path, status_code=303)
+    return render_page(request, "users/profile.html", current_user)

@@ -1,3 +1,7 @@
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.src.application.ports.user_session_repository import UserSessionRepositoryABC
@@ -22,3 +26,11 @@ class PostgresUserSessionRepositoryABC(UserSessionRepositoryABC):
                 revoked_at=user_session.revoked_at,
             )
         )
+
+    def get_active_user_id(self, token_hash: bytes, now: datetime) -> UUID | None:
+        statement = select(UserSessionModel.user_id).where(
+            UserSessionModel.session_token_hash == token_hash,
+            UserSessionModel.expires_at > now,
+            UserSessionModel.revoked_at.is_(None),
+        )
+        return self._session.scalars(statement).one_or_none()

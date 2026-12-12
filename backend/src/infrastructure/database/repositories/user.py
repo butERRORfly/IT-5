@@ -26,8 +26,14 @@ class PostgresUserRepository(UserRepositoryABC):
 
     def get_by_login(self, login: str) -> User | None:
         statement = select(UserModel).where(UserModel.login == login)
-        candidate = self._session.execute(statement).scalar_one_or_none()
+        candidate = self._session.scalars(statement).one_or_none()
+        return self._to_user(candidate)
 
+    def get_by_id(self, user_id: UUID) -> User | None:
+        return self._to_user(self._session.get(UserModel, user_id))
+
+    @staticmethod
+    def _to_user(candidate: UserModel | None) -> User | None:
         if candidate is None:
             return None
 

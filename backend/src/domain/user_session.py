@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import datetime
+from hashlib import sha256
 from uuid import UUID
 
 
@@ -11,3 +12,7 @@ class UserSession:
     created_at: datetime
     expires_at: datetime
     revoked_at: datetime | None = None
+
+
+def hash_session_token(token: str) -> bytes:
+    return sha256(token.encode("utf-8")).digest()
