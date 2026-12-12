@@ -1,0 +1,76 @@
+x-backend-build: &backend-build
+  context: ..
+  dockerfile: backend/Dockerfile
+
+services:
+  api:
+    build: *backend-build
+    ports:
+      - "${API_BIND_HOST}:${API_HOST_PORT}:${UVICORN_PORT}"
+    environment:
+      UVICORN_PORT: "${UVICORN_PORT}"
+      DB_HOST: db
+      DB_PORT: "${POSTGRES_PORT}"
+      DB_NAME: "${POSTGRES_DB}"
+      DB_USER: "${DB_APP_USER}"
+      DB_PASSWORD: "${DB_APP_PASSWORD}"
+    depends_on:
+      db-setup:
+        condition: service_completed_successfully
+
+  migrations:
+    build: *backend-build
+    command: [ "alembic", "upgrade", "head" ]
+    environment:
+      MIGRATION_DB_HOST: db
+      MIGRATION_DB_PORT: "${POSTGRES_PORT}"
+      MIGRATION_DB_NAME: "${POSTGRES_DB}"
+      MIGRATION_DB_USER: "${POSTGRES_USER}"
+      MIGRATION_DB_PASSWORD: "${POSTGRES_PASSWORD}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db-setup:
+    image: "${POSTGRES_IMAGE}"
+    entrypoint: [ "psql" ]
+    command: [ "-X", "-f", "/setup/init-db.sql" ]
+    environment:
+      PGHOST: db
+      PGPORT: "${POSTGRES_PORT}"
+      PGDATABASE: "${POSTGRES_DB}"
+      PGUSER: "${POSTGRES_USER}"
+      PGPASSWORD: "${POSTGRES_PASSWORD}"
+      DB_APP_USER: "${DB_APP_USER:?DB_APP_USER is required}"
+      DB_APP_PASSWORD: "${DB_APP_PASSWORD:?DB_APP_PASSWORD is required}"
+    volumes:
+      - type: bind
+        source: ./init-db.sql
+        target: /setup/init-db.sql
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+
+  db:
+    image: "${POSTGRES_IMAGE}"
+    command: [ "postgres", "-p", "${POSTGRES_PORT}" ]
+    environment:
+      PGPORT: "${POSTGRES_PORT}"
+      POSTGRES_DB: "${POSTGRES_DB}"
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      DB_MIGRATOR_PASSWORD: "${DB_MIGRATOR_PASSWORD}"
+    ports:
+      - "127.0.0.1:5438:${POSTGRES_PORT}"
+    healthcheck:
+      test: [ "CMD-SHELL", 'pg_isready -h 127.0.0.1 -p "$$PGPORT" -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' ]
+      interval: "${DB_HEALTHCHECK_INTERVAL}"
+      timeout: "${DB_HEALTHCHECK_TIMEOUT}"
+      retries: "${DB_HEALTHCHECK_RETRIES}"
+      start_period: "${DB_HEALTHCHECK_START_PERIOD}"
+
+volumes:
+  pgdata:

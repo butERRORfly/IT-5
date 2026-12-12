@@ -1,0 +1,22 @@
+.jetbrains-mono {
+    font-family: "JetBrains Mono", monospace;
+    font-optical-sizing: auto;
+    font-weight: 300;
+    font-style: normal;
+}
+
+body {
+    font-family: "JetBrains Mono", monospace;
+}
+
+@media (min-width: 992px) {
+    .navbar-layout {
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .navbar-layout .navbar-collapse {
+        grid-column: 2;
+        justify-self: center;
+    }
+}
