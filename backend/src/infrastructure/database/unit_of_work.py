@@ -4,6 +4,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.infrastructure.database.errors import map_integrity_error
 from backend.src.infrastructure.database.repositories.user import PostgresUserRepository
+from backend.src.infrastructure.database.repositories.user_session import (
+    PostgresUserSessionRepositoryABC,
+)
 
 
 class SqlAlchemyUnitOfWork(UnitOfWorkABC):
@@ -21,6 +24,7 @@ class SqlAlchemyUnitOfWork(UnitOfWorkABC):
         session = self._session_factory()
         self._session = session
         self.users = PostgresUserRepository(session)
+        self.sessions = PostgresUserSessionRepositoryABC(session)
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
