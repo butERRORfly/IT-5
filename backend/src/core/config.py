@@ -1,5 +1,6 @@
 from pathlib import Path
-from pydantic import Field, SecretStr
+from secrets import token_urlsafe
+from pydantic import Field, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -20,6 +21,12 @@ class Settings(BaseSettings):
     db_name: str
     db_user: str
     db_password: SecretStr
+
+    session_ttl_seconds: PositiveInt = 3600
+    csrf_secret: SecretStr = Field(
+        default_factory=lambda: token_urlsafe(32),
+        min_length=32,
+    )
 
 
 settings = Settings()

@@ -6,6 +6,10 @@ from sqlalchemy import create_engine, pool
 from sqlalchemy.engine import URL
 
 from backend.src.infrastructure.database.models.base import Base
+from backend.src.infrastructure.database.models.user import User
+from backend.src.infrastructure.database.models.role import Role
+from backend.src.infrastructure.database.models.user_role import UserRole
+from backend.src.infrastructure.database.models.user_sessions import UserSession
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

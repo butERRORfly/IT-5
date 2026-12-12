@@ -1,10 +1,12 @@
 from abc import ABC, abstractmethod
 
 from backend.src.application.ports.user_repository import UserRepositoryABC
+from backend.src.application.ports.user_session_repository import UserSessionRepositoryABC
 
 
 class UnitOfWorkABC(ABC):
     users: UserRepositoryABC
+    sessions: UserSessionRepositoryABC
 
     def __enter__(self) -> "UnitOfWorkABC":
         return self

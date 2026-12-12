@@ -1,8 +1,13 @@
+from uuid import UUID
+
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.src.application.ports.user_repository import UserRepositoryABC
-from backend.src.domain.user import User
+from backend.src.domain.user import User, UserStatus
+from backend.src.infrastructure.database.models.role import Role
 from backend.src.infrastructure.database.models.user import User as UserModel
+from backend.src.infrastructure.database.models.user_role import UserRole
 
 
 class PostgresUserRepository(UserRepositoryABC):
@@ -18,3 +23,26 @@ class PostgresUserRepository(UserRepositoryABC):
                 status=user.status.value,
             )
         )
+
+    def get_by_login(self, login: str) -> User | None:
+        statement = select(UserModel).where(UserModel.login == login)
+        candidate = self._session.execute(statement).scalar_one_or_none()
+
+        if candidate is None:
+            return None
+
+        return User(
+            id=candidate.id,
+            login=candidate.login,
+            password_hash=candidate.password_hash,
+            status=UserStatus(candidate.status),
+        )
+
+    def get_role_codes(self, user_id: UUID) -> tuple[str, ...]:
+        statement = (
+            select(Role.code)
+            .join(UserRole, UserRole.role_id == Role.id)
+            .where(UserRole.user_id == user_id)
+            .order_by(Role.code)
+        )
+        return tuple(self._session.scalars(statement))
