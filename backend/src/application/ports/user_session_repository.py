@@ -9,5 +9,9 @@ class UserSessionRepositoryABC(ABC):
     @abstractmethod
     def add(self, user_session: UserSession) -> None: ...
 
+    def get_active_user_id(self, token_hash: bytes, now: datetime) -> UUID | None:
+        session_ids = self.get_active_session_ids(token_hash, now)
+        return session_ids[1] if session_ids else None
+
     @abstractmethod
-    def get_active_user_id(self, token_hash: bytes, now: datetime) -> UUID | None: ...
+    def get_active_session_ids(self, token_hash: bytes, now: datetime) -> tuple[UUID, UUID] | None: ...

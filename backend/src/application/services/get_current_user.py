@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from uuid import UUID
 
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.domain.user import User, UserStatus
@@ -10,18 +11,23 @@ class GetCurrentUser:
         self._uow = uow
 
     def execute(self, token: str | None) -> User | None:
+        current = self.execute_with_session(token)
+        return current[0] if current else None
+
+    def execute_with_session(self, token: str | None) -> tuple[User, UUID] | None:
         if not token:
             return None
 
         with self._uow as uow:
-            user_id = uow.sessions.get_active_user_id(
+            session_ids = uow.sessions.get_active_session_ids(
                 token_hash=hash_session_token(token),
                 now=datetime.now(UTC),
             )
-            if user_id is None:
+            if session_ids is None:
                 return None
+            session_id, user_id = session_ids
             user = uow.users.get_by_id(user_id)
 
         if user is None or user.status is not UserStatus.ACTIVE:
             return None
-        return user
+        return user, session_id

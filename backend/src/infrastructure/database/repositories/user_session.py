@@ -27,10 +27,10 @@ class PostgresUserSessionRepositoryABC(UserSessionRepositoryABC):
             )
         )
 
-    def get_active_user_id(self, token_hash: bytes, now: datetime) -> UUID | None:
-        statement = select(UserSessionModel.user_id).where(
+    def get_active_session_ids(self, token_hash: bytes, now: datetime) -> tuple[UUID, UUID] | None:
+        statement = select(UserSessionModel.id, UserSessionModel.user_id).where(
             UserSessionModel.session_token_hash == token_hash,
             UserSessionModel.expires_at > now,
             UserSessionModel.revoked_at.is_(None),
         )
-        return self._session.scalars(statement).one_or_none()
+        return self._session.execute(statement).tuples().one_or_none()

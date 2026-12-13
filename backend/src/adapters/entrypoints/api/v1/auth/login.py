@@ -1,11 +1,10 @@
 from typing import Annotated
-from urllib.parse import urlsplit
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 
-from backend.src.adapters.entrypoints.api.v1.auth.csrf import csrf_token_for
+from backend.src.adapters.entrypoints.api.v1.auth.csrf import csrf_token_for, is_origin_allowed
 from backend.src.adapters.entrypoints.api.v1.dependencies import get_login_user
 from backend.src.adapters.entrypoints.api.v1.errors import (
     invalid_credentials_response,
@@ -40,7 +39,7 @@ def login(
         response: Response,
 ) -> UserLoginResponseSchema | JSONResponse:
     request_id = getattr(request.state, "request_id", None) or str(uuid4())
-    if not _is_origin_allowed(request):
+    if not is_origin_allowed(request):
         return invalid_origin_response(request_id)
 
     try:
@@ -69,25 +68,4 @@ def login(
         can_rent=False,
         expires_at=result.expires_at,
         csrf_token=csrf_token_for(result.session_id),
-    )
-
-
-def _is_origin_allowed(request: Request) -> bool:
-    target_origin = f"{request.url.scheme}://{request.url.netloc}"
-    origin = request.headers.get("origin")
-    if origin is not None:
-        return origin == target_origin
-
-    referer = request.headers.get("referer")
-    if referer is not None:
-        try:
-            source = urlsplit(referer)
-        except ValueError:
-            return False
-        return f"{source.scheme}://{source.netloc}" == target_origin
-
-    content_type = request.headers.get("content-type", "").split(";", 1)[0]
-    return (
-        request.headers.get("sec-fetch-site") in (None, "same-origin")
-        and content_type.strip().lower() == "application/json"
     )
