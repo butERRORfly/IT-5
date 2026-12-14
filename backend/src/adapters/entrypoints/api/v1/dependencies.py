@@ -1,20 +1,25 @@
 from datetime import timedelta
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import Request
+from fastapi import Depends, Request
 
 from backend.src.adapters.entrypoints.api.v1.auth.csrf import require_csrf
 from backend.src.adapters.entrypoints.api.v1.errors import SessionRequired
+from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
+from backend.src.application.ports.object_storage_repository import ObjectStorageABC
 from backend.src.application.services.get_current_user import GetCurrentUser
 from backend.src.application.services.login_user import LoginUser
 from backend.src.application.services.logout_user import LogoutUser
 from backend.src.application.services.register_user import RegisterUser
 from backend.src.application.services.rental_request import RentalRequestService
+from backend.src.application.services.submit_registration_request import SubmitRegistrationRequest
 from backend.src.core.config import settings
 from backend.src.domain.user import User
 from backend.src.infrastructure.constants.constants import SESSION_COOKIE_NAME
 from backend.src.infrastructure.database.postgres import session_factory
 from backend.src.infrastructure.database.unit_of_work import SqlAlchemyUnitOfWork
+from backend.src.infrastructure.storage.s3 import S3ObjectStorage
 from backend.src.infrastructure.utils.password_hasher import ArgonPasswordHasherABC
 
 
@@ -63,3 +68,21 @@ def get_rental_request_user(request: Request) -> User:
     if request.method == "POST":
         require_csrf(request, session_id)
     return user
+
+
+def get_registration_storage() -> ObjectStorageABC:
+    secret = settings.s3_secret_access_key
+    if not settings.s3_endpoint_url or not settings.s3_access_key_id or not secret:
+        raise ObjectStorageUnavailable()
+    return S3ObjectStorage(
+        endpoint_url=settings.s3_endpoint_url,
+        bucket=settings.s3_bucket,
+        access_key_id=settings.s3_access_key_id,
+        secret_access_key=secret.get_secret_value(),
+    )
+
+
+def get_submit_registration_request(
+        storage: Annotated[ObjectStorageABC, Depends(get_registration_storage)],
+) -> SubmitRegistrationRequest:
+    return SubmitRegistrationRequest(SqlAlchemyUnitOfWork(session_factory), storage)

@@ -35,4 +35,6 @@ GRANT SELECT (id, request_id, car_id, status, start_date, end_date) ON TABLE pub
 GRANT SELECT, INSERT, UPDATE (status) ON TABLE public.rental_requests TO :"app_user";
 \endif
 
+GRANT INSERT ON TABLE public.registration_requests, public.registration_documents TO :"app_user";
+
 COMMIT;

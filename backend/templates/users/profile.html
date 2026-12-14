@@ -10,6 +10,49 @@
         <p class="alert alert-danger" role="alert" data-form-error hidden></p>
         <button class="btn btn-outline-secondary" type="submit">Выйти</button>
     </form>
-    <script src="{{ url_for('static', path='/auth.js').path }}" defer></script>
+    <h2 class="h4 mt-4">Анкета клиента</h2>
+    <form action="{{ url_for('submit_registration_request').path }}" method="post"
+          enctype="multipart/form-data" data-auth-form data-csrf-token="{{ csrf_token }}">
+        <p class="alert alert-danger" role="alert" data-form-error hidden></p>
+        <p class="alert alert-success" role="status" data-form-success hidden>Заявка отправлена на рассмотрение.</p>
+
+        <div class="mb-3">
+            <label class="form-label" for="full_name">ФИО</label>
+            <input class="form-control" id="full_name" name="full_name" maxlength="200" autocomplete="name"
+                   placeholder="Иванова Анна Сергеевна" aria-describedby="full-name-format" required>
+            <div class="form-text" id="full-name-format">Укажите фамилию и имя, отчество при наличии.</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="passport_number">Серия и номер паспорта</label>
+            <input class="form-control" id="passport_number" name="passport_number" maxlength="30" inputmode="numeric"
+                   placeholder="1234 567890" aria-describedby="passport-number-format" required>
+            <div class="form-text" id="passport-number-format">4 цифры серии и 6 цифр номера.</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="driver_license">Серия и номер водительского удостоверения</label>
+            <input class="form-control" id="driver_license" name="driver_license" maxlength="30" inputmode="numeric"
+                   placeholder="12 34 567890" aria-describedby="driver-license-format" required>
+            <div class="form-text" id="driver-license-format">4 цифры серии и 6 цифр номера.</div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="phone">Телефон</label>
+            <input class="form-control" id="phone" name="phone" type="tel" maxlength="30" autocomplete="tel"
+                   placeholder="+7 900 123-45-67" aria-describedby="phone-format" required>
+            <div class="form-text" id="phone-format">Введите номер с кодом страны.</div>
+        </div>
+        <p id="document-formats" class="form-text">Два разных файла PDF, PNG или JPEG, до 5 МБ каждый.</p>
+        <div class="mb-3">
+            <label class="form-label" for="passport_document">Файл паспорта</label>
+            <input class="form-control" id="passport_document" name="passport_document" type="file"
+                   accept=".pdf,.png,.jpeg,.jpg" aria-describedby="document-formats" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="driver_license_document">Файл водительского удостоверения</label>
+            <input class="form-control" id="driver_license_document" name="driver_license_document" type="file"
+                   accept=".pdf,.png,.jpeg,.jpg" aria-describedby="document-formats" required>
+        </div>
+        <button class="btn btn-primary" type="submit">Отправить на рассмотрение</button>
+    </form>
+    <script src="{{ url_for('static', path='/auth.js').path }}?v=2" defer></script>
 </section>
 {% endblock %}

@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+from backend.src.adapters.entrypoints.api.v1.registration_requests import registration_requests
 from backend.src.adapters.entrypoints.api.v1.rental_requests import rental_requests
 
 from backend.src.adapters.entrypoints.api.v1.index import index
@@ -13,6 +14,7 @@ api_router.include_router(health.router, tags=["Здоровье и готовн
 api_router.include_router(register.router, tags=["Регистрация"])
 api_router.include_router(login.router, tags=["Авторизация"])
 api_router.include_router(logout.router, tags=["Авторизация"])
+api_router.include_router(registration_requests.router, tags=["Анкеты на регистрацию клиента"])
 api_router.include_router(rental_requests.router, tags=["Заявки на аренду"])
 
 # Pages.

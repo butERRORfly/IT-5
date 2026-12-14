@@ -5,6 +5,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import ApiErrorSchema
+from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
+from backend.src.application.exceptions.registration_request import (
+    DuplicateRegistrationDocuments,
+    InvalidRegistrationDocument,
+    InvalidRegistrationDocumentSet,
+    RegistrationAlreadyApproved,
+    RegistrationRequestError,
+    RegistrationRequestPending,
+)
 from backend.src.application.exceptions.rental_request import (
     CarNotFound,
     ClientApprovalRequired,
@@ -39,6 +48,25 @@ _AUTH_REQUEST_ERRORS: dict[type[AuthRequestError], tuple[int, str, str]] = {
     InvalidCsrfToken: (403, "INVALID_CSRF_TOKEN", "Некорректный CSRF-токен"),
 }
 
+_REGISTRATION_REQUEST_ERRORS: dict[type[RegistrationRequestError], tuple[int, str, str]] = {
+    RegistrationRequestPending: (409, "REGISTRATION_ALREADY_PENDING", "Заявка уже ожидает рассмотрения"),
+    RegistrationAlreadyApproved: (409, "CLIENT_ALREADY_EXISTS", "У вас уже есть одобренный профиль клиента"),
+    InvalidRegistrationDocument: (
+        422,
+        "INVALID_REGISTRATION_DOCUMENT",
+        "Приложите непустой файл PDF, PNG или JPEG размером до 5 МБ",
+    ),
+    InvalidRegistrationDocumentSet: (
+        422,
+        "INVALID_REGISTRATION_DOCUMENT_SET",
+        "Приложите паспорт и водительское удостоверение",
+    ),
+    DuplicateRegistrationDocuments: (
+        422,
+        "DUPLICATE_REGISTRATION_DOCUMENTS",
+        "Приложите разные файлы для паспорта и водительского удостоверения",
+    ),
+}
 
 _RENTAL_REQUEST_ERRORS: dict[type[RentalRequestError], tuple[int, str, str]] = {
     ClientApprovalRequired: (403, "CLIENT_APPROVAL_REQUIRED", "Требуется одобренный профиль клиента"),
@@ -70,19 +98,41 @@ def rental_request_error_response(request: Request, error: RentalRequestError) -
     return _error_response(status_code, code, message, request_id, field)
 
 
+def registration_request_error_response(request: Request, error: RegistrationRequestError) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None) or str(uuid4())
+    status_code, code, message = _REGISTRATION_REQUEST_ERRORS[type(error)]
+    field = None
+    if isinstance(error, InvalidRegistrationDocument):
+        field = error.field
+    elif isinstance(error, DuplicateRegistrationDocuments):
+        field = "driver_license_document"
+    return _error_response(status_code, code, message, request_id, field)
+
+
+def storage_unavailable_response(request: Request, error: ObjectStorageUnavailable) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None) or str(uuid4())
+    return _error_response(
+        503, "DOCUMENT_STORAGE_UNAVAILABLE", "Хранилище документов временно недоступно", request_id,
+    )
+
+
 def request_validation_error_response(
         request: Request,
         error: RequestValidationError,
 ) -> JSONResponse:
-    location = error.errors()[0]["loc"][1:]
+    first_error = error.errors()[0]
+    location = first_error["loc"][1:]
     field = None
     if location and isinstance(location[0], str):
         field = ".".join(str(part) for part in location)
+    message = "Проверьте данные запроса"
+    if first_error["type"].startswith("registration_invalid_"):
+        message = first_error["msg"]
     request_id = getattr(request.state, "request_id", None) or str(uuid4())
     return _error_response(
         status_code=422,
         code="VALIDATION_ERROR",
-        message="Проверьте данные запроса",
+        message=message,
         request_id=request_id,
         field=field,
     )

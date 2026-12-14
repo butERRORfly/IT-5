@@ -1,0 +1,47 @@
+import boto3
+from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
+
+from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
+from backend.src.application.ports.object_storage_repository import ObjectStorageABC
+
+
+class S3ObjectStorage(ObjectStorageABC):
+    def __init__(
+            self,
+            endpoint_url: str,
+            bucket: str,
+            access_key_id: str,
+            secret_access_key: str,
+    ) -> None:
+        self._bucket = bucket
+        self._client = boto3.client(
+            "s3",
+            endpoint_url=endpoint_url,
+            aws_access_key_id=access_key_id,
+            aws_secret_access_key=secret_access_key,
+            region_name="us-east-1",
+            config=Config(
+                signature_version="s3v4",
+                s3={"addressing_style": "path"},
+                connect_timeout=3,
+                read_timeout=10,
+            ),
+        )
+
+    def put(self, key: str, content: bytes, content_type: str) -> None:
+        try:
+            self._client.put_object(
+                Bucket=self._bucket,
+                Key=key,
+                Body=content,
+                ContentType=content_type,
+            )
+        except (BotoCoreError, ClientError) as exc:
+            raise ObjectStorageUnavailable() from exc
+
+    def delete(self, key: str) -> None:
+        try:
+            self._client.delete_object(Bucket=self._bucket, Key=key)
+        except (BotoCoreError, ClientError) as exc:
+            raise ObjectStorageUnavailable() from exc

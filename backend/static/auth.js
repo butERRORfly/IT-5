@@ -1,40 +1,56 @@
-const authForm = document.querySelector("[data-auth-form]");
-const formError = authForm.querySelector("[data-form-error]");
-const submitButton = authForm.querySelector('button[type="submit"]');
+for (const form of document.querySelectorAll("[data-auth-form]")) {
+    const formError = form.querySelector("[data-form-error]");
+    const formSuccess = form.querySelector("[data-form-success]");
+    const submitButton = form.querySelector('button[type="submit"]');
 
-authForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (submitButton.disabled) {
-        return;
-    }
-
-    submitButton.disabled = true;
-    formError.hidden = true;
-
-    try {
-        const headers = { "Content-Type": "application/json" };
-        if (authForm.dataset.csrfToken) {
-            headers["X-CSRF-Token"] = authForm.dataset.csrfToken;
-        }
-        const response = await fetch(authForm.action, {
-            method: "POST",
-            headers,
-            credentials: "same-origin",
-            body: JSON.stringify(Object.fromEntries(new FormData(authForm))),
-        });
-
-        if (response.ok) {
-            window.location.assign(authForm.dataset.successUrl);
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (submitButton.disabled) {
             return;
         }
 
-        const error = await response.json().catch(() => null);
-        formError.textContent = error?.message ?? "Не удалось выполнить запрос. Попробуйте ещё раз.";
-        formError.hidden = false;
-    } catch {
-        formError.textContent = "Сервер недоступен. Попробуйте ещё раз.";
-        formError.hidden = false;
-    } finally {
-        submitButton.disabled = false;
-    }
-});
+        submitButton.disabled = true;
+        formError.hidden = true;
+        if (formSuccess) {
+            formSuccess.hidden = true;
+        }
+
+        try {
+            const headers = {};
+            if (form.dataset.csrfToken) {
+                headers["X-CSRF-Token"] = form.dataset.csrfToken;
+            }
+            const formData = new FormData(form);
+            let body = formData;
+            if (form.enctype !== "multipart/form-data") {
+                headers["Content-Type"] = "application/json";
+                body = JSON.stringify(Object.fromEntries(formData));
+            }
+            const response = await fetch(form.action, {
+                method: "POST",
+                headers,
+                credentials: "same-origin",
+                body,
+            });
+
+            if (response.ok) {
+                if (form.dataset.successUrl) {
+                    window.location.assign(form.dataset.successUrl);
+                } else {
+                    form.reset();
+                    formSuccess.hidden = false;
+                }
+                return;
+            }
+
+            const error = await response.json().catch(() => null);
+            formError.textContent = error?.message ?? "Не удалось выполнить запрос. Попробуйте ещё раз.";
+            formError.hidden = false;
+        } catch {
+            formError.textContent = "Сервер недоступен. Попробуйте ещё раз.";
+            formError.hidden = false;
+        } finally {
+            submitButton.disabled = false;
+        }
+    });
+}

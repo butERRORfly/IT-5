@@ -14,6 +14,7 @@ engine = create_engine(
         database=settings.db_name,
     ),
     pool_pre_ping=True,
+    hide_parameters=True,
 )
 
 session_factory = sessionmaker(bind=engine)
