@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from backend.src.adapters.entrypoints.api.v1 import rental_requests
+from backend.src.adapters.entrypoints.api.v1.rental_requests import rental_requests
 
 from backend.src.adapters.entrypoints.api.v1.index import index
 from backend.src.adapters.entrypoints.api.v1.health import health
