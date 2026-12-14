@@ -1,16 +1,13 @@
 from datetime import timedelta
-from hmac import compare_digest
+from uuid import UUID
 
 from fastapi import Request
 
-from backend.src.adapters.entrypoints.api.v1.auth.csrf import csrf_token_for, is_origin_allowed
-from backend.src.adapters.entrypoints.api.v1.errors import (
-    RentalRequestCsrfError,
-    RentalRequestOriginError,
-    RentalRequestSessionRequired,
-)
+from backend.src.adapters.entrypoints.api.v1.auth.csrf import require_csrf
+from backend.src.adapters.entrypoints.api.v1.errors import SessionRequired
 from backend.src.application.services.get_current_user import GetCurrentUser
 from backend.src.application.services.login_user import LoginUser
+from backend.src.application.services.logout_user import LogoutUser
 from backend.src.application.services.register_user import RegisterUser
 from backend.src.application.services.rental_request import RentalRequestService
 from backend.src.core.config import settings
@@ -36,9 +33,25 @@ def get_login_user() -> LoginUser:
     )
 
 
+def get_logout_user() -> LogoutUser:
+    return LogoutUser(SqlAlchemyUnitOfWork(session_factory))
+
+
 def get_current_user_or_none(request: Request) -> User | None:
+    current = get_current_session_or_none(request)
+    return current[0] if current else None
+
+
+def get_current_session_or_none(request: Request) -> tuple[User, UUID] | None:
     service = GetCurrentUser(SqlAlchemyUnitOfWork(session_factory))
-    return service.execute(request.cookies.get(SESSION_COOKIE_NAME))
+    return service.execute_with_session(request.cookies.get(SESSION_COOKIE_NAME))
+
+
+def get_required_session(request: Request) -> tuple[User, UUID]:
+    current = get_current_session_or_none(request)
+    if current is None:
+        raise SessionRequired()
+    return current
 
 
 def get_rental_request_service() -> RentalRequestService:
@@ -46,16 +59,7 @@ def get_rental_request_service() -> RentalRequestService:
 
 
 def get_rental_request_user(request: Request) -> User:
-    service = GetCurrentUser(SqlAlchemyUnitOfWork(session_factory))
-    current = service.execute_with_session(request.cookies.get(SESSION_COOKIE_NAME))
-    if current is None:
-        raise RentalRequestSessionRequired()
-
-    user, session_id = current
+    user, session_id = get_required_session(request)
     if request.method == "POST":
-        if not is_origin_allowed(request):
-            raise RentalRequestOriginError()
-        token = request.headers.get("X-CSRF-Token", "").encode("utf-8")
-        if not compare_digest(token, csrf_token_for(session_id).encode("ascii")):
-            raise RentalRequestCsrfError()
+        require_csrf(request, session_id)
     return user

@@ -18,21 +18,29 @@ from backend.src.application.exceptions.rental_request import (
 from backend.src.application.exceptions.user import InvalidCredentials, UserAlreadyExists
 
 
-class RentalRequestSessionRequired(RentalRequestError):
+class AuthRequestError(Exception):
     pass
 
 
-class RentalRequestOriginError(RentalRequestError):
+class SessionRequired(AuthRequestError):
     pass
 
 
-class RentalRequestCsrfError(RentalRequestError):
+class InvalidRequestOrigin(AuthRequestError):
     pass
+
+
+class InvalidCsrfToken(AuthRequestError):
+    pass
+
+
+_AUTH_REQUEST_ERRORS: dict[type[AuthRequestError], tuple[int, str, str]] = {
+    SessionRequired: (401, "AUTHENTICATION_REQUIRED", "Требуется активная сессия"),
+    InvalidCsrfToken: (403, "INVALID_CSRF_TOKEN", "Некорректный CSRF-токен"),
+}
 
 
 _RENTAL_REQUEST_ERRORS: dict[type[RentalRequestError], tuple[int, str, str]] = {
-    RentalRequestSessionRequired: (401, "AUTHENTICATION_REQUIRED", "Требуется активная сессия"),
-    RentalRequestCsrfError: (403, "INVALID_CSRF_TOKEN", "Некорректный CSRF-токен"),
     ClientApprovalRequired: (403, "CLIENT_APPROVAL_REQUIRED", "Требуется одобренный профиль клиента"),
     InvalidRentalPeriod: (422, "INVALID_PERIOD", "Укажите даты со смещением и окончание позже начала"),
     CarNotFound: (404, "CAR_NOT_FOUND", "Автомобиль не найден"),
@@ -47,10 +55,16 @@ _RENTAL_REQUEST_ERRORS: dict[type[RentalRequestError], tuple[int, str, str]] = {
 }
 
 
+def auth_request_error_response(request: Request, error: AuthRequestError) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None) or str(uuid4())
+    if isinstance(error, InvalidRequestOrigin):
+        return invalid_origin_response(request_id)
+    status_code, code, message = _AUTH_REQUEST_ERRORS[type(error)]
+    return _error_response(status_code, code, message, request_id)
+
+
 def rental_request_error_response(request: Request, error: RentalRequestError) -> JSONResponse:
     request_id = getattr(request.state, "request_id", None) or str(uuid4())
-    if isinstance(error, RentalRequestOriginError):
-        return invalid_origin_response(request_id)
     status_code, code, message = _RENTAL_REQUEST_ERRORS[type(error)]
     field = error.field if isinstance(error, (InvalidRentalPeriod, LocationNotFound)) else None
     return _error_response(status_code, code, message, request_id, field)

@@ -11,9 +11,9 @@ from backend.src.adapters.entrypoints.api.v1.schemas.requests.rental_request imp
     RentalRequestCreateSchema,
 )
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
+    ACCESS_FORBIDDEN_RESPONSE,
     AUTHENTICATION_REQUIRED_RESPONSE,
     RENTAL_REQUEST_CONFLICT_RESPONSE,
-    RENTAL_REQUEST_FORBIDDEN_RESPONSE,
     RENTAL_REQUEST_NOT_FOUND_RESPONSE,
     RENTAL_REQUEST_RESOURCE_NOT_FOUND_RESPONSE,
     VALIDATION_ERROR_RESPONSE,
@@ -29,7 +29,7 @@ router = APIRouter(prefix="/rental-requests")
 
 _REQUEST_ERRORS = {
     401: AUTHENTICATION_REQUIRED_RESPONSE,
-    403: RENTAL_REQUEST_FORBIDDEN_RESPONSE,
+    403: ACCESS_FORBIDDEN_RESPONSE,
     422: VALIDATION_ERROR_RESPONSE,
 }
 _OWNED_REQUEST_ERRORS = {

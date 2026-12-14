@@ -12,9 +12,13 @@ authForm.addEventListener("submit", async (event) => {
     formError.hidden = true;
 
     try {
+        const headers = { "Content-Type": "application/json" };
+        if (authForm.dataset.csrfToken) {
+            headers["X-CSRF-Token"] = authForm.dataset.csrfToken;
+        }
         const response = await fetch(authForm.action, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             credentials: "same-origin",
             body: JSON.stringify(Object.fromEntries(new FormData(authForm))),
         });
@@ -25,7 +29,7 @@ authForm.addEventListener("submit", async (event) => {
         }
 
         const error = await response.json().catch(() => null);
-        formError.textContent = error?.message ?? "Проверьте логин и пароль и попробуйте снова.";
+        formError.textContent = error?.message ?? "Не удалось выполнить запрос. Попробуйте ещё раз.";
         formError.hidden = false;
     } catch {
         formError.textContent = "Сервер недоступен. Попробуйте ещё раз.";

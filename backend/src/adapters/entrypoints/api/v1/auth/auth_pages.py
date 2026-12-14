@@ -1,9 +1,14 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import RedirectResponse
 
-from backend.src.adapters.entrypoints.api.v1.dependencies import get_current_user_or_none
+from backend.src.adapters.entrypoints.api.v1.auth.csrf import csrf_token_for
+from backend.src.adapters.entrypoints.api.v1.dependencies import (
+    get_current_session_or_none,
+    get_current_user_or_none,
+)
 from backend.src.adapters.entrypoints.api.v1.templates import render_page
 from backend.src.domain.user import User
 
@@ -38,8 +43,14 @@ def registration_page(
 @router.get("/users/profile")
 def profile_page(
         request: Request,
-        current_user: Annotated[User | None, Depends(get_current_user_or_none)],
+        current_session: Annotated[tuple[User, UUID] | None, Depends(get_current_session_or_none)],
 ) -> Response:
-    if current_user is None:
+    if current_session is None:
         return RedirectResponse(request.url_for("login_page").path, status_code=303)
-    return render_page(request, "users/profile.html", current_user)
+    current_user, session_id = current_session
+    return render_page(
+        request,
+        "users/profile.html",
+        current_user,
+        csrf_token=csrf_token_for(session_id),
+    )
