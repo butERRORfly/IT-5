@@ -4,7 +4,8 @@ from secrets import token_urlsafe
 from uuid import UUID, uuid4
 
 from backend.src.application.exceptions.user import InvalidCredentials
-from backend.src.application.ports.password_hash import PasswordHasherABC
+from backend.src.application.ports.password_hasher_repository import PasswordHasherABC
+from backend.src.application.services.client_access import find_rental_client_id
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.domain.user import UserStatus
 from backend.src.domain.user_session import UserSession, hash_session_token
@@ -15,6 +16,7 @@ class LoginResult:
     user_id: UUID
     session_id: UUID
     roles: tuple[str, ...]
+    can_rent: bool
     expires_at: datetime
     token: str = field(repr=False)
 
@@ -56,6 +58,7 @@ class LoginUser:
                 raise InvalidCredentials()
 
             roles = uow.users.get_role_codes(current_user.id)
+            can_rent = find_rental_client_id(uow, current_user.id, roles) is not None
             token = token_urlsafe(32)
             now = datetime.now(UTC)
             user_session = UserSession(
@@ -72,6 +75,7 @@ class LoginUser:
             user_id=user_session.user_id,
             session_id=user_session.id,
             roles=roles,
+            can_rent=can_rent,
             expires_at=user_session.expires_at,
             token=token,
         )

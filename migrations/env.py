@@ -6,6 +6,13 @@ from sqlalchemy import create_engine, pool
 from sqlalchemy.engine import URL
 
 from backend.src.infrastructure.database.models.base import Base
+from backend.src.infrastructure.database.models.car import Car
+from backend.src.infrastructure.database.models.client import Client
+from backend.src.infrastructure.database.models.location import Location
+from backend.src.infrastructure.database.models.registration_request import RegistrationRequest
+from backend.src.infrastructure.database.models.rental import Rental
+from backend.src.infrastructure.database.models.rental_request import RentalRequest
+from backend.src.infrastructure.database.models.rental_status import RentalStatus
 from backend.src.infrastructure.database.models.user import User
 from backend.src.infrastructure.database.models.role import Role
 from backend.src.infrastructure.database.models.user_role import UserRole

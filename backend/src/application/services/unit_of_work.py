@@ -1,5 +1,11 @@
 from abc import ABC, abstractmethod
 
+from backend.src.application.ports.rental_request_repository import (
+    ClientRepositoryABC,
+    FleetRepositoryABC,
+    RentalRepositoryABC,
+    RentalRequestRepositoryABC,
+)
 from backend.src.application.ports.user_repository import UserRepositoryABC
 from backend.src.application.ports.user_session_repository import UserSessionRepositoryABC
 
@@ -7,6 +13,10 @@ from backend.src.application.ports.user_session_repository import UserSessionRep
 class UnitOfWorkABC(ABC):
     users: UserRepositoryABC
     sessions: UserSessionRepositoryABC
+    clients: ClientRepositoryABC
+    fleet: FleetRepositoryABC
+    rentals: RentalRepositoryABC
+    rental_requests: RentalRequestRepositoryABC
 
     def __enter__(self) -> "UnitOfWorkABC":
         return self

@@ -1,7 +1,7 @@
 from argon2 import PasswordHasher as Argon2
 from argon2.exceptions import VerifyMismatchError
 
-from backend.src.application.ports.password_hash import PasswordHasherABC
+from backend.src.application.ports.password_hasher_repository import PasswordHasherABC
 
 
 class ArgonPasswordHasherABC(PasswordHasherABC):
