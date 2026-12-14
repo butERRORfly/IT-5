@@ -5,6 +5,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
 
 from backend.src.adapters.entrypoints.api.v1.errors import (
+    AuthRequestError,
+    auth_request_error_response,
     rental_request_error_response,
     request_validation_error_response,
 )
@@ -16,6 +18,7 @@ app = FastAPI(
     title=settings.title,
 )
 app.add_exception_handler(RentalRequestError, rental_request_error_response)
+app.add_exception_handler(AuthRequestError, auth_request_error_response)
 app.add_exception_handler(RequestValidationError, request_validation_error_response)
 
 BASE_DIR = Path(__file__).resolve().parent.parent

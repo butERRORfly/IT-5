@@ -15,3 +15,6 @@ class UserSessionRepositoryABC(ABC):
 
     @abstractmethod
     def get_active_session_ids(self, token_hash: bytes, now: datetime) -> tuple[UUID, UUID] | None: ...
+
+    @abstractmethod
+    def revoke(self, session_id: UUID, revoked_at: datetime) -> None: ...

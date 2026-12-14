@@ -22,6 +22,7 @@ GRANT SELECT ON TABLE public.roles, public.user_roles TO :"app_user";
 GRANT INSERT ON TABLE public.user_sessions TO :"app_user";
 GRANT SELECT (id, user_id, session_token_hash, expires_at, revoked_at)
     ON TABLE public.user_sessions TO :"app_user";
+GRANT UPDATE (revoked_at) ON TABLE public.user_sessions TO :"app_user";
 
 SELECT to_regclass('public.rental_requests') IS NOT NULL AS has_rental_requests
 \gset

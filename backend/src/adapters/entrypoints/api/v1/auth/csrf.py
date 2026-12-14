@@ -1,9 +1,10 @@
-from hmac import digest
+from hmac import compare_digest, digest
 from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import Request
 
+from backend.src.adapters.entrypoints.api.v1.errors import InvalidCsrfToken, InvalidRequestOrigin
 from backend.src.core.config import settings
 
 
@@ -31,3 +32,12 @@ def is_origin_allowed(request: Request) -> bool:
         request.headers.get("sec-fetch-site") in (None, "same-origin")
         and content_type.strip().lower() == "application/json"
     )
+
+
+def require_csrf(request: Request, session_id: UUID) -> None:
+    if not is_origin_allowed(request):
+        raise InvalidRequestOrigin()
+
+    token = request.headers.get("X-CSRF-Token", "").encode("utf-8")
+    if not compare_digest(token, csrf_token_for(session_id).encode("ascii")):
+        raise InvalidCsrfToken()
