@@ -1,5 +1,5 @@
 class UserAlreadyExists(Exception):
-    def __init__(self, message: str = "Пользователь уже существуе"):
+    def __init__(self, message: str = "Пользователь уже существует"):
         super().__init__(message)
 
 

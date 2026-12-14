@@ -1,0 +1,116 @@
+import logging
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from uuid import UUID, uuid4
+
+from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
+from backend.src.application.exceptions.registration_request import (
+    DuplicateRegistrationDocuments,
+    InvalidRegistrationDocumentSet,
+    RegistrationAlreadyApproved,
+    RegistrationRequestPending,
+)
+from backend.src.application.ports.object_storage_repository import ObjectStorageABC
+from backend.src.application.services.unit_of_work import UnitOfWorkABC
+from backend.src.domain.registration_request import (
+    RegistrationDocument,
+    RegistrationDocumentType,
+    RegistrationRequest,
+)
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class RegistrationDocumentUpload:
+    document_type: RegistrationDocumentType
+    content: bytes = field(repr=False)
+    content_type: str
+
+
+class SubmitRegistrationRequest:
+    def __init__(self, uow: UnitOfWorkABC, storage: ObjectStorageABC) -> None:
+        self._uow = uow
+        self._storage = storage
+
+    def execute(
+            self,
+            user_id: UUID,
+            full_name: str,
+            passport_number: str,
+            driver_license: str,
+            phone: str,
+            uploads: tuple[RegistrationDocumentUpload, ...],
+    ) -> RegistrationRequest:
+        if len(uploads) != len(RegistrationDocumentType) or {
+            upload.document_type for upload in uploads
+        } != set(RegistrationDocumentType):
+            raise InvalidRegistrationDocumentSet()
+        if uploads[0].content == uploads[1].content:
+            raise DuplicateRegistrationDocuments()
+
+        with self._uow as uow:
+            self._ensure_can_submit(uow, user_id)
+
+        request_id = uuid4()
+        keys: list[str] = []
+        documents: list[RegistrationDocument] = []
+        commit_started = False
+
+        try:
+            for upload in uploads:
+                key = f"registration-requests/{request_id}/{upload.document_type.value}"
+                keys.append(key)
+                self._storage.put(key, upload.content, upload.content_type)
+                documents.append(
+                    RegistrationDocument(
+                        id=uuid4(),
+                        document_type=upload.document_type,
+                        file_url=key,
+                        uploaded_at=datetime.now(timezone.utc),
+                    )
+                )
+
+            registration_request = RegistrationRequest(
+                id=request_id,
+                user_id=user_id,
+                full_name=full_name,
+                passport_number=passport_number,
+                driver_license=driver_license,
+                phone=phone,
+                submitted_at=datetime.now(timezone.utc),
+                documents=tuple(documents),
+            )
+            with self._uow as uow:
+                self._ensure_can_submit(uow, user_id)
+                uow.registration_requests.add(registration_request)
+                commit_started = True
+                uow.commit()
+        except Exception:
+            if not commit_started or self._is_unpersisted(request_id):
+                self._delete_files(keys)
+            raise
+
+        return registration_request
+
+    @staticmethod
+    def _ensure_can_submit(uow: UnitOfWorkABC, user_id: UUID) -> None:
+        if uow.registration_requests.has_pending(user_id):
+            raise RegistrationRequestPending()
+        if uow.clients.get_approved_id(user_id) is not None:
+            raise RegistrationAlreadyApproved()
+
+    def _is_unpersisted(self, request_id: UUID) -> bool:
+        try:
+            with self._uow as uow:
+                return not uow.registration_requests.exists(request_id)
+        except Exception:
+            logger.warning("Не удалось проверить сохранение анкеты %s", request_id)
+            return False
+
+    def _delete_files(self, keys: list[str]) -> None:
+        for key in keys:
+            try:
+                self._storage.delete(key)
+            except ObjectStorageUnavailable:
+                logger.warning("Не удалось удалить объект анкеты %s", key)

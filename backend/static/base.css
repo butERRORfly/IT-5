@@ -39,12 +39,22 @@ body {
     flex: 1;
 }
 
+.site-main:has(> .welcome) {
+    display: grid;
+    align-content: center;
+}
+
 .auth-form {
     max-width: 24rem;
 }
 
 .welcome-logo {
     margin-block: 0;
+}
+
+.welcome-image {
+    width: min(100%, 40rem, 80vh);
+    height: auto;
 }
 
 @media (min-width: 992px) {

@@ -22,11 +22,13 @@ class Settings(BaseSettings):
     db_user: str
     db_password: SecretStr
 
+    s3_endpoint_url: str | None = None
+    s3_bucket: str = "registration-documents"
+    s3_access_key_id: str | None = None
+    s3_secret_access_key: SecretStr | None = None
+
     session_ttl_seconds: PositiveInt = 3600
-    csrf_secret: SecretStr = Field(
-        default_factory=lambda: token_urlsafe(32),
-        min_length=32,
-    )
+    csrf_secret: SecretStr = Field(default_factory=lambda: token_urlsafe(32), min_length=32, )
 
 
 settings = Settings()

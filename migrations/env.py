@@ -9,6 +9,7 @@ from backend.src.infrastructure.database.models.base import Base
 from backend.src.infrastructure.database.models.car import Car
 from backend.src.infrastructure.database.models.client import Client
 from backend.src.infrastructure.database.models.location import Location
+from backend.src.infrastructure.database.models.registration_document import RegistrationDocument
 from backend.src.infrastructure.database.models.registration_request import RegistrationRequest
 from backend.src.infrastructure.database.models.rental import Rental
 from backend.src.infrastructure.database.models.rental_request import RentalRequest
@@ -70,7 +71,7 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    connectable = create_engine(get_migration_url(), poolclass=pool.NullPool)
+    connectable = create_engine(get_migration_url(), poolclass=pool.NullPool, hide_parameters=True)
 
     with connectable.connect() as connection:
         context.configure(
