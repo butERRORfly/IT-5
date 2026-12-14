@@ -1,0 +1,60 @@
+.jetbrains-mono {
+    font-family: "JetBrains Mono", monospace;
+    font-optical-sizing: auto;
+    font-weight: 300;
+    font-style: normal;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin: 0;
+    font-family: "JetBrains Mono", monospace;
+}
+
+.site-container {
+    width: 80%;
+    margin-inline: auto;
+}
+
+.site-band {
+    background-color: #000;
+    color: #fff;
+}
+
+.site-band .navbar-brand {
+    color: inherit;
+}
+
+.site-band .btn-outline-light {
+    --bs-btn-color: #fff;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #262626;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #262626;
+}
+
+.site-main {
+    flex: 1;
+}
+
+.auth-form {
+    max-width: 24rem;
+}
+
+.welcome-logo {
+    margin-block: 0;
+}
+
+@media (min-width: 992px) {
+    .navbar-layout {
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .navbar-layout .navbar-collapse {
+        grid-column: 2;
+        justify-self: center;
+    }
+}

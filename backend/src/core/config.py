@@ -1,10 +1,32 @@
+from pathlib import Path
+from secrets import token_urlsafe
+from pydantic import Field, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BASE_DIR = Path(__file__).resolve().parent
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="", env_file="")
 
     title: str = "Сервис аренды автомобилей"
+
+    templates_directory: Path = Field(
+        default=Path(__file__).resolve().parents[2] / "templates",
+        alias="TEMPLATES_DIRECTORY",
+    )
+
+    db_host: str
+    db_port: int = 5432
+    db_name: str
+    db_user: str
+    db_password: SecretStr
+
+    session_ttl_seconds: PositiveInt = 3600
+    csrf_secret: SecretStr = Field(
+        default_factory=lambda: token_urlsafe(32),
+        min_length=32,
+    )
 
 
 settings = Settings()

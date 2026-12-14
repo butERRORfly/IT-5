@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Регистрация{% endblock %}
+
+{% block content %}
+<section class="auth-form mx-auto">
+    <h1 class="h3 mb-3">Регистрация</h1>
+    {% with form_action=url_for('register').path, success_url=url_for('login_page').path ~ "?registered=1",
+            password_autocomplete="new-password", submit_label="Зарегистрироваться" %}
+    {% include "auth/form.html" %}
+    {% endwith %}
+</section>
+{% endblock %}
