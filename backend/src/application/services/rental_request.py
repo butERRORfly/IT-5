@@ -8,8 +8,10 @@ from backend.src.application.exceptions.rental_request import (
     InvalidRentalPeriod,
     LocationNotFound,
     RentalAlreadyExists,
+    RentalRequestCannotBeCancelled,
     RentalRequestNotFound,
 )
+from backend.src.application.services.client_access import find_rental_client_id
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.domain.car import CarStatus
 from backend.src.domain.rental_request import RentalRequest, RentalRequestStatus
@@ -37,7 +39,7 @@ class RentalRequestService:
         except OverflowError as exc:
             raise InvalidRentalPeriod() from exc
         if requested_end_at <= requested_start_at:
-            raise InvalidRentalPeriod()
+            raise InvalidRentalPeriod(field="requested_end_at")
 
         with self._uow as uow:
             client_id = self._get_client_id(uow, user_id)
@@ -90,10 +92,15 @@ class RentalRequestService:
             rental_request = uow.rental_requests.get_owned(request_id, client_id, for_update=True)
             if rental_request is None:
                 raise RentalRequestNotFound()
-            if uow.rentals.exists_for_request(request_id):
-                raise RentalAlreadyExists()
             if rental_request.status is RentalRequestStatus.CANCELLED:
                 return rental_request
+            if rental_request.status not in (
+                RentalRequestStatus.PENDING,
+                RentalRequestStatus.APPROVED,
+            ):
+                raise RentalRequestCannotBeCancelled()
+            if uow.rentals.exists_for_request(request_id):
+                raise RentalAlreadyExists()
 
             uow.rental_requests.cancel(request_id)
             uow.commit()
@@ -101,9 +108,8 @@ class RentalRequestService:
 
     @staticmethod
     def _get_client_id(uow: UnitOfWorkABC, user_id: UUID) -> UUID:
-        if "client" not in uow.users.get_role_codes(user_id):
-            raise ClientApprovalRequired()
-        client_id = uow.clients.get_approved_id(user_id)
+        roles = uow.users.get_role_codes(user_id)
+        client_id = find_rental_client_id(uow, user_id, roles)
         if client_id is None:
             raise ClientApprovalRequired()
         return client_id

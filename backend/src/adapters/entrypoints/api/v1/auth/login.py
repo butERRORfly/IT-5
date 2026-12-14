@@ -13,12 +13,17 @@ from backend.src.adapters.entrypoints.api.v1.errors import (
 from backend.src.adapters.entrypoints.api.v1.schemas.requests.user import (
     UserLoginRequestSchema,
 )
+from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
+    INVALID_CREDENTIALS_RESPONSE,
+    ORIGIN_NOT_ALLOWED_RESPONSE,
+    VALIDATION_ERROR_RESPONSE,
+)
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.user import (
     UserLoginResponseSchema,
 )
 from backend.src.application.exceptions.user import InvalidCredentials
 from backend.src.application.services.login_user import LoginUser
-from backend.src.infrastructure.constants.constants import SESSION_COOKIE_NAME
+from backend.src.infrastructure.constants.constants import SESSION_COOKIE_NAME, RESPONSE_PATH_API
 
 router = APIRouter(prefix="/auth")
 
@@ -28,8 +33,9 @@ router = APIRouter(prefix="/auth")
     response_model=UserLoginResponseSchema,
     status_code=200,
     responses={
-        401: {"description": "Неверные учётные данные"},
-        403: {"description": "Источник запроса не разрешён"},
+        401: INVALID_CREDENTIALS_RESPONSE,
+        403: ORIGIN_NOT_ALLOWED_RESPONSE,
+        422: VALIDATION_ERROR_RESPONSE,
     },
 )
 def login(
@@ -54,7 +60,7 @@ def login(
         key=SESSION_COOKIE_NAME,
         value=result.token,
         expires=result.expires_at,
-        path="/api/v1",
+        path=RESPONSE_PATH_API,
         secure=True,
         httponly=True,
         samesite="lax",
@@ -65,7 +71,7 @@ def login(
     return UserLoginResponseSchema(
         user_id=result.user_id,
         roles=list(result.roles),
-        can_rent=False,
+        can_rent=result.can_rent,
         expires_at=result.expires_at,
         csrf_token=csrf_token_for(result.session_id),
     )

@@ -7,7 +7,8 @@ class ClientApprovalRequired(RentalRequestError):
 
 
 class InvalidRentalPeriod(RentalRequestError):
-    pass
+    def __init__(self, field: str | None = None) -> None:
+        self.field = field
 
 
 class RentalRequestNotFound(RentalRequestError):
@@ -24,4 +25,8 @@ class LocationNotFound(RentalRequestError):
 
 
 class RentalAlreadyExists(RentalRequestError):
+    pass
+
+
+class RentalRequestCannotBeCancelled(RentalRequestError):
     pass

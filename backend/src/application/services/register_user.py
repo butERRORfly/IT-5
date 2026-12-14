@@ -1,4 +1,4 @@
-from backend.src.application.ports.password_hash import PasswordHasherABC
+from backend.src.application.ports.password_hasher_repository import PasswordHasherABC
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.domain.user import User
 

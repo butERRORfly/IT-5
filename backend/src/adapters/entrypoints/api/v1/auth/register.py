@@ -9,6 +9,10 @@ from backend.src.adapters.entrypoints.api.v1.errors import login_conflict_respon
 from backend.src.adapters.entrypoints.api.v1.schemas.requests.user import (
     UserCreateRequestSchema,
 )
+from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
+    LOGIN_CONFLICT_RESPONSE,
+    VALIDATION_ERROR_RESPONSE,
+)
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.user import (
     UserCreateResponseSchema,
 )
@@ -18,7 +22,15 @@ from backend.src.application.services.register_user import RegisterUser
 router = APIRouter(prefix="/auth")
 
 
-@router.post("/register", response_model=UserCreateResponseSchema, status_code=201)
+@router.post(
+    "/register",
+    response_model=UserCreateResponseSchema,
+    status_code=201,
+    responses={
+        409: LOGIN_CONFLICT_RESPONSE,
+        422: VALIDATION_ERROR_RESPONSE,
+    },
+)
 def register(
         payload: UserCreateRequestSchema,
         service: Annotated[RegisterUser, Depends(get_register_user)],
