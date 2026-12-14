@@ -1,8 +1,10 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
 from backend.src.domain.car import Car
+from backend.src.domain.rental import Rental
 from backend.src.domain.rental_request import RentalRequest
 
 
@@ -13,6 +15,9 @@ class ClientRepositoryABC(ABC):
 
 class FleetRepositoryABC(ABC):
     @abstractmethod
+    def get_daily_rate(self, car_id: UUID) -> Decimal | None: ...
+
+    @abstractmethod
     def get_car(self, car_id: UUID) -> Car | None: ...
 
     @abstractmethod
@@ -20,6 +25,15 @@ class FleetRepositoryABC(ABC):
 
 
 class RentalRepositoryABC(ABC):
+    @abstractmethod
+    def add(self, rental: Rental) -> None: ...
+
+    @abstractmethod
+    def get_by_request_id(self, request_id: UUID) -> Rental | None: ...
+
+    @abstractmethod
+    def get_by_id(self, rental_id: UUID, *, client_id: UUID | None = None) -> Rental | None: ...
+
     @abstractmethod
     def has_overlap(self, car_id: UUID, start_at: datetime, end_at: datetime) -> bool: ...
 

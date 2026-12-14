@@ -12,6 +12,7 @@ from backend.src.application.services.get_current_user import GetCurrentUser
 from backend.src.application.services.login_user import LoginUser
 from backend.src.application.services.logout_user import LogoutUser
 from backend.src.application.services.register_user import RegisterUser
+from backend.src.application.services.rental import RentalService
 from backend.src.application.services.rental_request import RentalRequestService
 from backend.src.application.services.submit_registration_request import SubmitRegistrationRequest
 from backend.src.core.config import settings
@@ -57,6 +58,10 @@ def get_required_session(request: Request) -> tuple[User, UUID]:
     if current is None:
         raise SessionRequired()
     return current
+
+
+def get_rental_service() -> RentalService:
+    return RentalService(SqlAlchemyUnitOfWork(session_factory))
 
 
 def get_rental_request_service() -> RentalRequestService:

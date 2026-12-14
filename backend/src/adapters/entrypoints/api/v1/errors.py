@@ -18,10 +18,13 @@ from backend.src.application.exceptions.rental_request import (
     CarNotFound,
     ClientApprovalRequired,
     InvalidRentalPeriod,
+    InvalidRentalPrice,
     LocationNotFound,
     RentalAlreadyExists,
+    RentalNotFound,
     RentalRequestCannotBeCancelled,
     RentalRequestError,
+    RentalRequestNotApproved,
     RentalRequestNotFound,
 )
 from backend.src.application.exceptions.user import InvalidCredentials, UserAlreadyExists
@@ -75,6 +78,13 @@ _RENTAL_REQUEST_ERRORS: dict[type[RentalRequestError], tuple[int, str, str]] = {
     LocationNotFound: (404, "LOCATION_NOT_FOUND", "Локация не найдена"),
     RentalRequestNotFound: (404, "RENTAL_REQUEST_NOT_FOUND", "Заявка на аренду не найдена"),
     RentalAlreadyExists: (409, "RENTAL_ALREADY_EXISTS", "По заявке уже оформлен договор"),
+    RentalNotFound: (404, "RENTAL_NOT_FOUND", "Договор аренды не найден"),
+    RentalRequestNotApproved: (
+        409, "INVALID_RENTAL_STATE", "Договор можно создать только по одобренной заявке",
+    ),
+    InvalidRentalPrice: (
+        409, "INVALID_RENTAL_PRICE", "Тариф или стоимость выходят за допустимые пределы",
+    ),
     RentalRequestCannotBeCancelled: (
         409,
         "RENTAL_REQUEST_NOT_CANCELLABLE",

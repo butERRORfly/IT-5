@@ -1,8 +1,9 @@
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from backend.src.application.ports.rental_request_repository import (
     ClientRepositoryABC,
@@ -11,7 +12,7 @@ from backend.src.application.ports.rental_request_repository import (
     RentalRequestRepositoryABC,
 )
 from backend.src.domain.car import Car, CarStatus
-from backend.src.domain.rental import RentalStatus
+from backend.src.domain.rental import Rental as RentalEntity, RentalStatus
 from backend.src.domain.rental_request import RentalRequest, RentalRequestStatus
 from backend.src.infrastructure.database.models.car import Car as CarModel
 from backend.src.infrastructure.database.models.client import Client
@@ -44,6 +45,10 @@ class PostgresFleetRepository(FleetRepositoryABC):
     def __init__(self, session: Session) -> None:
         self._session = session
 
+    def get_daily_rate(self, car_id: UUID) -> Decimal | None:
+        statement = select(CarModel.daily_rate).where(CarModel.id == car_id)
+        return self._session.scalars(statement).one_or_none()
+
     def get_car(self, car_id: UUID) -> Car | None:
         statement = select(CarModel.status, CarModel.current_location_id).where(CarModel.id == car_id)
         car = self._session.execute(statement).one_or_none()
@@ -59,6 +64,60 @@ class PostgresFleetRepository(FleetRepositoryABC):
 class PostgresRentalRepository(RentalRepositoryABC):
     def __init__(self, session: Session) -> None:
         self._session = session
+
+    def add(self, rental: RentalEntity) -> None:
+        self._session.add(
+            Rental(
+                id=rental.id,
+                request_id=rental.request_id,
+                client_id=rental.client_id,
+                car_id=rental.car_id,
+                pickup_location_id=rental.pickup_location_id,
+                return_location_id=rental.return_location_id,
+                contract_number=rental.contract_number,
+                start_date=rental.start_date,
+                end_date=rental.end_date,
+                daily_rate_at_booking=rental.daily_rate_at_booking,
+                total_cost=rental.total_cost,
+                status=rental.status.value,
+                created_at=rental.created_at,
+            )
+        )
+
+    def get_by_request_id(self, request_id: UUID) -> RentalEntity | None:
+        statement = select(Rental).options(defer(Rental.contract_file_url)).where(Rental.request_id == request_id)
+        return self._to_rental(self._session.scalars(statement).one_or_none())
+
+    def get_by_id(self, rental_id: UUID, *, client_id: UUID | None = None) -> RentalEntity | None:
+        statement = select(Rental).options(defer(Rental.contract_file_url)).where(Rental.id == rental_id)
+        if client_id is not None:
+            statement = statement.where(Rental.client_id == client_id)
+        return self._to_rental(self._session.scalars(statement).one_or_none())
+
+    @staticmethod
+    def _to_rental(rental: Rental | None) -> RentalEntity | None:
+        if rental is None:
+            return None
+        return RentalEntity(
+            id=rental.id,
+            request_id=rental.request_id,
+            client_id=rental.client_id,
+            car_id=rental.car_id,
+            pickup_location_id=rental.pickup_location_id,
+            return_location_id=rental.return_location_id,
+            contract_number=rental.contract_number,
+            start_date=rental.start_date,
+            end_date=rental.end_date,
+            daily_rate_at_booking=rental.daily_rate_at_booking,
+            total_cost=rental.total_cost,
+            status=RentalStatus(rental.status),
+            created_at=rental.created_at,
+            signed_at=rental.signed_at,
+            actual_pickup_at=rental.actual_pickup_at,
+            actual_return_at=rental.actual_return_at,
+            actual_return_location_id=rental.actual_return_location_id,
+            closed_at=rental.closed_at,
+        )
 
     def has_overlap(self, car_id: UUID, start_at: datetime, end_at: datetime) -> bool:
         matching = select(Rental.id).where(

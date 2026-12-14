@@ -23,3 +23,5 @@ RENTAL_REQUEST_RESOURCE_NOT_FOUND_RESPONSE = _describe_error("Автомобил
 RENTAL_REQUEST_CONFLICT_RESPONSE = _describe_error("Заявку нельзя отменить")
 REGISTRATION_REQUEST_CONFLICT_RESPONSE = _describe_error("Уже есть заявка на рассмотрении или одобренный профиль")
 DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE = _describe_error("Хранилище документов недоступно")
+RENTAL_NOT_FOUND_RESPONSE = _describe_error("Договор аренды не найден")
+RENTAL_DRAFT_CONFLICT_RESPONSE = _describe_error("Статус заявки или стоимость не позволяют создать договор")
