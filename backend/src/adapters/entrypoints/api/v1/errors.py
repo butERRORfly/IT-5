@@ -30,6 +30,7 @@ from backend.src.application.exceptions.rental_request import (
     RentalRequestError,
     RentalRequestNotFound,
 )
+from backend.src.application.exceptions.upload import UploadError, UploadNotFound, UploadPurposeMismatch
 from backend.src.application.exceptions.user import InvalidCredentials, UserAlreadyExists
 
 
@@ -97,6 +98,11 @@ _REGISTRATION_REQUEST_ERRORS: dict[type[RegistrationRequestError], tuple[int, st
     ),
 }
 
+_UPLOAD_ERRORS: dict[type[UploadError], tuple[int, str, str]] = {
+    UploadNotFound: (404, "UPLOAD_NOT_FOUND", "Загрузка не найдена или срок её действия истёк"),
+    UploadPurposeMismatch: (422, "UPLOAD_PURPOSE_MISMATCH", "Назначение загрузки не соответствует документу"),
+}
+
 _RENTAL_REQUEST_ERRORS: dict[type[RentalRequestError], tuple[int, str, str]] = {
     ClientApprovalRequired: (403, "CLIENT_APPROVAL_REQUIRED", "Требуется одобренный профиль клиента"),
     InvalidRentalPeriod: (422, "INVALID_PERIOD", "Укажите даты со смещением и окончание позже начала"),
@@ -143,6 +149,12 @@ def storage_unavailable_response(request: Request, error: ObjectStorageUnavailab
     return _error_response(
         503, "DOCUMENT_STORAGE_UNAVAILABLE", "Хранилище документов временно недоступно", request_id,
     )
+
+
+def upload_error_response(request: Request, error: UploadError) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None) or str(uuid4())
+    status_code, code, message = _UPLOAD_ERRORS[type(error)]
+    return _error_response(status_code, code, message, request_id)
 
 
 def request_validation_error_response(

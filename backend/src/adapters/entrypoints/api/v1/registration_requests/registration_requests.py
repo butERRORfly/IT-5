@@ -16,13 +16,18 @@ from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
     AUTHENTICATION_REQUIRED_RESPONSE,
     DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE,
     REGISTRATION_REQUEST_CONFLICT_RESPONSE,
+    UPLOAD_NOT_FOUND_RESPONSE,
     VALIDATION_ERROR_RESPONSE,
 )
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.registration_request import (
     RegistrationRequestSchema,
 )
-from backend.src.application.exceptions.registration_request import InvalidRegistrationDocument
+from backend.src.application.exceptions.registration_request import (
+    InvalidRegistrationDocument,
+    InvalidRegistrationDocumentSet,
+)
 from backend.src.application.services.submit_registration_request import (
+    RegistrationDocumentReference,
     RegistrationDocumentUpload,
     SubmitRegistrationRequest,
 )
@@ -36,9 +41,11 @@ router = APIRouter(prefix="/registration-requests")
 @router.post(
     "",
     status_code=201,
+    description="Укажите два upload_id или приложите два файла.",
     responses={
         401: AUTHENTICATION_REQUIRED_RESPONSE,
         403: ACCESS_FORBIDDEN_RESPONSE,
+        404: UPLOAD_NOT_FOUND_RESPONSE,
         409: REGISTRATION_REQUEST_CONFLICT_RESPONSE,
         422: VALIDATION_ERROR_RESPONSE,
         503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE,
@@ -58,20 +65,31 @@ def submit_registration_request(
         passport_number=form.passport_number,
         driver_license=form.driver_license,
         phone=form.phone,
-        uploads=(
-            _read_document(form.passport_document, "passport_document", RegistrationDocumentType.PASSPORT),
-            _read_document(
-                form.driver_license_document,
-                "driver_license_document",
-                RegistrationDocumentType.DRIVER_LICENSE,
-            ),
-        ),
+        uploads=_read_documents(form),
     )
     return RegistrationRequestSchema(
         id=registration_request.id,
         status=registration_request.status,
         submitted_at=registration_request.submitted_at,
     )
+
+
+def _read_documents(
+        form: RegistrationRequestForm,
+) -> tuple[RegistrationDocumentUpload | RegistrationDocumentReference, ...]:
+    passport_id, license_id = form.passport_upload_id, form.driver_license_upload_id
+    passport_file, license_file = form.passport_document, form.driver_license_document
+    if passport_id is not None and license_id is not None and passport_file is None and license_file is None:
+        return (
+            RegistrationDocumentReference(RegistrationDocumentType.PASSPORT, passport_id),
+            RegistrationDocumentReference(RegistrationDocumentType.DRIVER_LICENSE, license_id),
+        )
+    if passport_file is not None and license_file is not None and passport_id is None and license_id is None:
+        return (
+            _read_document(passport_file, "passport_document", RegistrationDocumentType.PASSPORT),
+            _read_document(license_file, "driver_license_document", RegistrationDocumentType.DRIVER_LICENSE),
+        )
+    raise InvalidRegistrationDocumentSet()
 
 
 def _read_document(

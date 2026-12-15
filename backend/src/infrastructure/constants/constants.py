@@ -1,5 +1,7 @@
 import re
 
+from datetime import timedelta
+
 from backend.src.application.exceptions.registration_request import (
     ClientDocumentAlreadyRegistered,
     RegistrationAlreadyApproved,
@@ -42,3 +44,5 @@ PHONE_NUMBER = re.compile(r"(?:\+[1-9]|8)[0-9]*(?:[ -][0-9]+| ?\([0-9]+\)[0-9]*)
 SPACE_TRANSLATION = str.maketrans({"\u00a0": " ", "\u202f": " "})
 
 ADMIN_PAGE_SIZE = 30
+
+UPLOAD_TTL = timedelta(hours=1)

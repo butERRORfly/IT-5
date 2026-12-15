@@ -8,6 +8,7 @@ from backend.src.adapters.entrypoints.api.v1.auth.csrf import require_csrf
 from backend.src.adapters.entrypoints.api.v1.errors import AdminRequired, SessionRequired
 from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
 from backend.src.application.ports.object_storage_repository import ObjectStorageABC
+from backend.src.application.services.create_upload import CreateUpload
 from backend.src.application.services.get_current_user import GetCurrentUser
 from backend.src.application.services.login_user import LoginUser
 from backend.src.application.services.logout_user import LogoutUser
@@ -104,3 +105,9 @@ def get_submit_registration_request(
         storage: Annotated[ObjectStorageABC, Depends(get_registration_storage)],
 ) -> SubmitRegistrationRequest:
     return SubmitRegistrationRequest(SqlAlchemyUnitOfWork(session_factory), storage)
+
+
+def get_create_upload(
+        storage: Annotated[ObjectStorageABC, Depends(get_registration_storage)],
+) -> CreateUpload:
+    return CreateUpload(storage)

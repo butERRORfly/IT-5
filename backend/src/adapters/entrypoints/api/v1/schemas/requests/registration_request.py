@@ -1,6 +1,7 @@
 import re
 import unicodedata
 from typing import Literal
+from uuid import UUID
 
 import phonenumbers
 from fastapi import UploadFile
@@ -18,8 +19,10 @@ class RegistrationRequestForm(BaseModel):
     passport_number: str = Field(pattern=DOCUMENT_NUMBER.pattern, min_length=10, max_length=10)
     driver_license: str = Field(pattern=DOCUMENT_NUMBER.pattern, min_length=10, max_length=10)
     phone: str = Field(min_length=1, max_length=30)
-    passport_document: UploadFile
-    driver_license_document: UploadFile
+    passport_document: UploadFile | None = None
+    driver_license_document: UploadFile | None = None
+    passport_upload_id: UUID | None = None
+    driver_license_upload_id: UUID | None = None
 
     @field_validator("full_name")
     @classmethod
