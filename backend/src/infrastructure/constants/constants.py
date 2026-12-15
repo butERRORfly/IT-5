@@ -3,6 +3,7 @@ import re
 from datetime import timedelta
 from decimal import Decimal
 
+from backend.src.application.exceptions.payment import ExternalPaymentAlreadyUsed
 from backend.src.application.exceptions.registration_request import (
     ClientDocumentAlreadyRegistered,
     RegistrationAlreadyApproved,
@@ -15,6 +16,9 @@ SESSION_COOKIE_NAME = "session"
 RESPONSE_PATH_API = "/api/v1"
 
 UNIQUE_VIOLATIONS: dict[tuple[str, str], tuple[type[Exception], str]] = {
+    ("payments", "uq_payments_external_transaction_id"): (
+        ExternalPaymentAlreadyUsed, "Внешний идентификатор операции уже использован",
+    ),
     ("users", "users_login_key"): (UserAlreadyExists, "Этот логин уже занят"),
     ("registration_requests", "uq_registration_requests_pending_user"): (
         RegistrationRequestPending,

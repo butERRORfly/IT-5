@@ -47,4 +47,7 @@ GRANT UPDATE (status, reviewed_at, reviewed_by_user_id, rejection_reason)
     ON TABLE public.registration_requests TO :"app_user";
 GRANT INSERT ON TABLE public.clients, public.user_roles TO :"app_user";
 
+GRANT SELECT, INSERT, UPDATE (status, external_transaction_id, confirmed_at, receipt_file_url)
+    ON TABLE public.payments TO :"app_user";
+
 COMMIT;

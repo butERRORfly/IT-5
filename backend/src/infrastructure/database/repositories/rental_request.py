@@ -25,6 +25,7 @@ from backend.src.infrastructure.database.models.rental_request import (
 from backend.src.infrastructure.database.statements.rental_request import (
     approved_client_id_statement,
     cancel_rental_statement,
+    confirm_rental_statement,
     car_daily_rate_statement,
     owned_rental_request_statement,
     rental_by_id_statement,
@@ -150,6 +151,9 @@ class PostgresRentalRepository(RentalRepositoryABC):
 
     def mark_reserved(self, rental_id: UUID, signed_at: datetime, file_key: str) -> None:
         self._session.execute(reserve_rental_statement(rental_id, signed_at, file_key))
+
+    def mark_confirmed(self, rental_id: UUID) -> None:
+        self._session.execute(confirm_rental_statement(rental_id))
 
     def mark_cancelled(self, rental_id: UUID) -> None:
         self._session.execute(cancel_rental_statement(rental_id))

@@ -13,6 +13,7 @@ from backend.src.application.services.create_upload import CreateUpload
 from backend.src.application.services.get_current_user import CurrentUserContext, GetCurrentUser
 from backend.src.application.services.login_user import LoginUser
 from backend.src.application.services.logout_user import LogoutUser
+from backend.src.application.services.payment import PaymentService
 from backend.src.application.services.register_user import RegisterUser
 from backend.src.application.services.registration_review import RegistrationReviewService
 from backend.src.application.services.rental import RentalService
@@ -25,6 +26,7 @@ from backend.src.infrastructure.database.postgres import session_factory
 from backend.src.infrastructure.database.unit_of_work import SqlAlchemyUnitOfWork
 from backend.src.infrastructure.storage.s3 import S3ObjectStorage
 from backend.src.infrastructure.utils.password_hasher import ArgonPasswordHasherABC
+from backend.src.infrastructure.utils.payment_http import HttpPaymentProvider
 from backend.src.infrastructure.utils.rental_contract_pdf import ReportLabRentalContractRenderer
 
 
@@ -102,6 +104,13 @@ def get_admin_session(
 
 def get_registration_review_service() -> RegistrationReviewService:
     return RegistrationReviewService(SqlAlchemyUnitOfWork(session_factory))
+
+
+def get_payment_service() -> PaymentService:
+    return PaymentService(
+        uow=SqlAlchemyUnitOfWork(session_factory),
+        provider=HttpPaymentProvider(settings.payment_provider_url, settings.payment_provider_timeout_seconds),
+    )
 
 
 def get_rental_service() -> RentalService:

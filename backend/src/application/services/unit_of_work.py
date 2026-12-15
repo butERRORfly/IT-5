@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from uuid import UUID
 
+from backend.src.application.ports.payment_repository import PaymentRepositoryABC
 from backend.src.application.ports.registration_request_repository import RegistrationRequestRepositoryABC
 from backend.src.application.ports.rental_request_repository import (
     ClientRepositoryABC,
@@ -18,6 +19,7 @@ class UnitOfWorkABC(ABC):
     clients: ClientRepositoryABC
     fleet: FleetRepositoryABC
     rentals: RentalRepositoryABC
+    payments: PaymentRepositoryABC
     rental_requests: RentalRequestRepositoryABC
     registration_requests: RegistrationRequestRepositoryABC
 
