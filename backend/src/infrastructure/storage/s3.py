@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+
 import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
@@ -72,3 +74,12 @@ class S3ObjectStorage(ObjectStorageABC):
             size_bytes=response["ContentLength"],
             attributes=response.get("Metadata", {}),
         )
+
+    def list_keys(self, prefix: str) -> Iterator[str]:
+        try:
+            pages = self._client.get_paginator("list_objects_v2").paginate(Bucket=self._bucket, Prefix=prefix)
+            for page in pages:
+                for item in page.get("Contents", []):
+                    yield item["Key"]
+        except (BotoCoreError, ClientError) as exc:
+            raise ObjectStorageUnavailable() from exc

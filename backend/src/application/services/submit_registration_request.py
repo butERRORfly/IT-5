@@ -117,7 +117,12 @@ class SubmitRegistrationRequest:
         if not 0 < validated.size_bytes <= MAX_DOCUMENT_BYTES:
             raise ObjectStorageUnavailable()
 
-        content = self._storage.get(validated.key)
+        try:
+            content = self._storage.get(validated.key)
+        except ObjectStorageUnavailable:
+            if validated.expires_at <= datetime.now(timezone.utc):
+                raise UploadNotFound() from None
+            raise
         if len(content) != validated.size_bytes or not any(
                 content.startswith(signature) and content_type == validated.content_type
                 for signature, content_type in DOCUMENT_SIGNATURES.items()

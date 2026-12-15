@@ -46,3 +46,5 @@ SPACE_TRANSLATION = str.maketrans({"\u00a0": " ", "\u202f": " "})
 ADMIN_PAGE_SIZE = 30
 
 UPLOAD_TTL = timedelta(hours=1)
+
+DEFAULT_MEDIA_TYPE = "application/octet-stream"

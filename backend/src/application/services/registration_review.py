@@ -37,11 +37,20 @@ class RegistrationReviewService:
         with self._uow as uow:
             return self._get_request(uow, request_id)
 
+    def list_owned_documents(self, request_id: UUID, user_id: UUID) -> list[RegistrationDocument]:
+        with self._uow as uow:
+            return uow.registration_requests.list_owned_documents(request_id, user_id)
+
     def download_document(
-            self, request_id: UUID, document_id: UUID, storage: ObjectStorageABC,
+            self,
+            request_id: UUID,
+            document_id: UUID,
+            storage: ObjectStorageABC,
+            *,
+            owner_user_id: UUID | None = None,
     ) -> tuple[RegistrationDocument, bytes]:
         with self._uow as uow:
-            document = uow.registration_requests.get_document(request_id, document_id)
+            document = uow.registration_requests.get_document(request_id, document_id, owner_user_id=owner_user_id)
         if document is None:
             raise RegistrationDocumentNotFound()
         return document, storage.get(document.file_url)

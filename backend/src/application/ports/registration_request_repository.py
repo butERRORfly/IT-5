@@ -40,7 +40,12 @@ class RegistrationRequestRepositoryABC(ABC):
     def latest_for_user(self, user_id: UUID) -> RegistrationRequestState | None: ...
 
     @abstractmethod
-    def get_document(self, request_id: UUID, document_id: UUID) -> RegistrationDocument | None: ...
+    def list_owned_documents(self, request_id: UUID, user_id: UUID) -> list[RegistrationDocument]: ...
+
+    @abstractmethod
+    def get_document(
+            self, request_id: UUID, document_id: UUID, *, owner_user_id: UUID | None = None,
+    ) -> RegistrationDocument | None: ...
 
     @abstractmethod
     def review_pending(

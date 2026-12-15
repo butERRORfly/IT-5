@@ -52,11 +52,13 @@ def profile_page(
     if current_session is None:
         return RedirectResponse(request.url_for("login_page").path, status_code=303)
     current_user, session_id = current_session
+    registration = service.latest_for_user(current_user.id)
     return render_page(
         request,
         "users/profile.html",
         current_user,
         csrf_token=csrf_token_for(session_id),
-        registration=service.latest_for_user(current_user.id),
+        registration=registration,
+        registration_documents=service.list_owned_documents(registration.id, current_user.id) if registration else [],
         is_admin=has_admin_role(current_user.id),
     )

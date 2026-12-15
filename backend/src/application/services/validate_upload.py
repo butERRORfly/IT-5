@@ -28,11 +28,8 @@ def validate_upload(
     if metadata is None or metadata.attributes.get("owner-user-id") != str(user_id):
         raise UploadNotFound()
 
-    try:
-        expires_at = datetime.fromisoformat(metadata.attributes["expires-at"])
-    except (KeyError, ValueError):
-        raise UploadNotFound() from None
-    if expires_at.tzinfo is None or expires_at <= datetime.now(UTC):
+    expires_at = upload_expires_at(metadata.attributes)
+    if expires_at is None or expires_at <= datetime.now(UTC):
         raise UploadNotFound()
     if metadata.attributes.get("purpose") != purpose.value:
         raise UploadPurposeMismatch()
@@ -43,3 +40,11 @@ def validate_upload(
         size_bytes=metadata.size_bytes,
         expires_at=expires_at,
     )
+
+
+def upload_expires_at(attributes: dict[str, str]) -> datetime | None:
+    try:
+        expires_at = datetime.fromisoformat(attributes["expires-at"])
+    except (KeyError, ValueError):
+        return None
+    return expires_at if expires_at.tzinfo is not None else None

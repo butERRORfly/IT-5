@@ -1,4 +1,3 @@
-from mimetypes import guess_extension
 from typing import Annotated
 from uuid import UUID
 
@@ -10,6 +9,7 @@ from backend.src.adapters.entrypoints.api.v1.dependencies import (
     get_registration_review_service,
     get_registration_storage,
 )
+from backend.src.adapters.entrypoints.api.v1.files.file_download import FILE_DOWNLOAD_RESPONSE, file_download_response
 from backend.src.adapters.entrypoints.api.v1.schemas.requests.registration_request import RegistrationDecisionSchema
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
     ACCESS_FORBIDDEN_RESPONSE,
@@ -28,7 +28,6 @@ from backend.src.application.ports.object_storage_repository import ObjectStorag
 from backend.src.application.services.registration_review import RegistrationReviewService
 from backend.src.domain.registration_request import RegistrationRequestStatus
 from backend.src.domain.user import User
-from backend.src.infrastructure.constants.constants import DOCUMENT_SIGNATURES
 
 router = APIRouter(
     prefix="/admin/registration-requests",
@@ -70,12 +69,7 @@ def get_registration_request(
 @router.get(
     "/{request_id}/documents/{document_id}",
     responses={
-        200: {
-            "content": {
-                media_type: {"schema": {"type": "string", "format": "binary"}}
-                for media_type in (*DOCUMENT_SIGNATURES.values(), "application/octet-stream")
-            },
-        },
+        200: FILE_DOWNLOAD_RESPONSE,
         404: REGISTRATION_DOCUMENT_NOT_FOUND_RESPONSE,
         503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE,
     },
@@ -89,20 +83,7 @@ def download_registration_document(
         storage: Annotated[ObjectStorageABC, Depends(get_registration_storage)],
 ) -> Response:
     document, content = service.download_document(request_id, document_id, storage)
-    media_type = next(
-        (media_type for signature, media_type in DOCUMENT_SIGNATURES.items() if content.startswith(signature)),
-        "application/octet-stream",
-    )
-    filename = document.document_type.value + (guess_extension(media_type) or ".bin")
-    return Response(
-        content=content,
-        media_type=media_type,
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Cache-Control": "no-store",
-            "X-Content-Type-Options": "nosniff",
-        },
-    )
+    return file_download_response(document.document_type.value, content)
 
 
 @router.post(

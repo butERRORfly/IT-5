@@ -73,10 +73,20 @@ def latest_registration_request_statement(user_id: UUID) -> _RegistrationStateSe
     )
 
 
-def registration_document_statement(request_id: UUID, document_id: UUID) -> Select[RegistrationDocument]:
-    return select(RegistrationDocument).where(
+def registration_documents_statement(
+        request_id: UUID, *, owner_user_id: UUID | None = None,
+) -> Select[RegistrationDocument]:
+    statement = select(RegistrationDocument).where(RegistrationDocument.registration_request_id == request_id)
+    if owner_user_id is not None:
+        statement = statement.join(RegistrationRequest).where(RegistrationRequest.user_id == owner_user_id)
+    return statement
+
+
+def registration_document_statement(
+        request_id: UUID, document_id: UUID, *, owner_user_id: UUID | None = None,
+) -> Select[RegistrationDocument]:
+    return registration_documents_statement(request_id, owner_user_id=owner_user_id).where(
         RegistrationDocument.id == document_id,
-        RegistrationDocument.registration_request_id == request_id,
     )
 
 

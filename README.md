@@ -74,6 +74,14 @@ docker compose --env-file backend/.env -f backend/docker-compose.yml \
   sh TARGET_LOGIN ACTOR_LOGIN < backend/grant-admin.sql
 ```
 
+### Очистка S3-хранилища
+Команда удаляет только просроченные загрузки из uploads/. Срок берётся из метаданных объекта. Успешный запуск показывает число удалённых объектов. Постоянные файлы анкет находятся в registration-requests/ и остаются доступны после очистки.
+
+```shell
+docker compose --env-file backend/.env -f backend/docker-compose.yml \
+  exec -T api python -m backend.src.adapters.entrypoints.api.v1.files.cleanup_uploads
+```
+
 ## Исполнители
 
 | ФИО                       |

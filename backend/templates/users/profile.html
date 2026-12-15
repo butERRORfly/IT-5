@@ -20,10 +20,22 @@
     {% if registration.status == 'rejected' %}
     <p>Причина отказа: {{ registration.rejection_reason }}</p>
     {% endif %}
+    {% if registration_documents %}
+    <ul>
+        {% for document in registration_documents %}
+        <li>
+            <a href="{{ url_for('download_own_registration_document', request_id=registration.id, document_id=document.id).path }}">
+                {{ 'Скачать паспорт' if document.document_type == 'passport' else 'Скачать водительское удостоверение' }}
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
     {% endif %}
     {% if not registration or registration.status == 'rejected' %}
     <form action="{{ url_for('submit_registration_request').path }}" method="post"
           enctype="multipart/form-data" data-auth-form
+          data-upload-url="{{ url_for('create_upload').path }}"
           data-success-url="{{ url_for('profile_page').path }}" data-csrf-token="{{ csrf_token }}">
         <p class="alert alert-danger" role="alert" data-form-error hidden></p>
 
@@ -67,6 +79,6 @@
         <button class="btn btn-primary" type="submit">Отправить на рассмотрение</button>
     </form>
     {% endif %}
-    <script src="{{ url_for('static', path='/auth.js').path }}?v=2" defer></script>
+    <script src="{{ url_for('static', path='/auth.js').path }}?v=3" defer></script>
 </section>
 {% endblock %}

@@ -25,6 +25,7 @@ from backend.src.infrastructure.database.statements.registration_request import 
     pending_registration_exists_statement,
     registration_document_lock_statement,
     registration_document_statement,
+    registration_documents_statement,
     registration_documents_in_use_statement,
     registration_request_exists_statement,
     registration_request_state_statement,
@@ -122,8 +123,14 @@ class PostgresRegistrationRequestRepository(RegistrationRequestRepositoryABC):
         row = self._session.execute(statement).mappings().one_or_none()
         return self._to_state(row) if row is not None else None
 
-    def get_document(self, request_id: UUID, document_id: UUID) -> RegistrationDocument | None:
-        statement = registration_document_statement(request_id, document_id)
+    def list_owned_documents(self, request_id: UUID, user_id: UUID) -> list[RegistrationDocument]:
+        statement = registration_documents_statement(request_id, owner_user_id=user_id)
+        return [self._to_document(row) for row in self._session.scalars(statement)]
+
+    def get_document(
+            self, request_id: UUID, document_id: UUID, *, owner_user_id: UUID | None = None,
+    ) -> RegistrationDocument | None:
+        statement = registration_document_statement(request_id, document_id, owner_user_id=owner_user_id)
         document = self._session.scalars(statement).one_or_none()
         return self._to_document(document) if document is not None else None
 
