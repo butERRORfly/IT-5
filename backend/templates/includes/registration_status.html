@@ -1,0 +1,3 @@
+{% macro registration_status(status) -%}
+    {{ {'pending': 'На рассмотрении', 'approved': 'Одобрено', 'rejected': 'Отклонено'}[status] }}
+{%- endmacro %}

@@ -4,6 +4,10 @@ from enum import StrEnum
 from uuid import UUID
 
 
+def normalize_document_number(value: str) -> str:
+    return "".join(value.split())
+
+
 class RegistrationRequestStatus(StrEnum):
     PENDING = "pending"
     APPROVED = "approved"
@@ -34,3 +38,16 @@ class RegistrationRequest:
     submitted_at: datetime
     documents: tuple[RegistrationDocument, ...]
     status: RegistrationRequestStatus = RegistrationRequestStatus.PENDING
+    reviewed_at: datetime | None = None
+    reviewed_by_user_id: UUID | None = None
+    rejection_reason: str | None = field(default=None, repr=False)
+
+
+@dataclass(frozen=True)
+class RegistrationRequestState:
+    id: UUID
+    status: RegistrationRequestStatus
+    submitted_at: datetime
+    reviewed_at: datetime | None
+    reviewed_by_user_id: UUID | None
+    rejection_reason: str | None = field(repr=False)

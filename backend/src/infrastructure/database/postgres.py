@@ -13,6 +13,7 @@ engine = create_engine(
         port=settings.db_port,
         database=settings.db_name,
     ),
+    connect_args={"connect_timeout": 3},
     pool_pre_ping=True,
     hide_parameters=True,
 )

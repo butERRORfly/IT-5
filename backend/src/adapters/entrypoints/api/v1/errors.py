@@ -7,11 +7,17 @@ from fastapi.responses import JSONResponse
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import ApiErrorSchema
 from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
 from backend.src.application.exceptions.registration_request import (
+    ClientDocumentAlreadyRegistered,
     DuplicateRegistrationDocuments,
+    InvalidRegistrationDecision,
     InvalidRegistrationDocument,
     InvalidRegistrationDocumentSet,
     RegistrationAlreadyApproved,
+    RegistrationDecisionConflict,
+    RegistrationDocumentAlreadyUsed,
+    RegistrationDocumentNotFound,
     RegistrationRequestError,
+    RegistrationRequestNotFound,
     RegistrationRequestPending,
 )
 from backend.src.application.exceptions.rental_request import (
@@ -23,6 +29,13 @@ from backend.src.application.exceptions.rental_request import (
     RentalRequestCannotBeCancelled,
     RentalRequestError,
     RentalRequestNotFound,
+)
+from backend.src.application.exceptions.upload import (
+    InvalidUploadFile,
+    UploadError,
+    UploadNotFound,
+    UploadPurposeForbidden,
+    UploadPurposeMismatch,
 )
 from backend.src.application.exceptions.user import InvalidCredentials, UserAlreadyExists
 
@@ -43,14 +56,37 @@ class InvalidCsrfToken(AuthRequestError):
     pass
 
 
+class AdminRequired(AuthRequestError):
+    pass
+
+
 _AUTH_REQUEST_ERRORS: dict[type[AuthRequestError], tuple[int, str, str]] = {
     SessionRequired: (401, "AUTHENTICATION_REQUIRED", "Требуется активная сессия"),
     InvalidCsrfToken: (403, "INVALID_CSRF_TOKEN", "Некорректный CSRF-токен"),
+    AdminRequired: (403, "ADMIN_REQUIRED", "Требуется роль администратора"),
 }
 
 _REGISTRATION_REQUEST_ERRORS: dict[type[RegistrationRequestError], tuple[int, str, str]] = {
     RegistrationRequestPending: (409, "REGISTRATION_ALREADY_PENDING", "Заявка уже ожидает рассмотрения"),
-    RegistrationAlreadyApproved: (409, "CLIENT_ALREADY_EXISTS", "У вас уже есть одобренный профиль клиента"),
+    RegistrationAlreadyApproved: (409, "CLIENT_ALREADY_EXISTS", "У пользователя уже есть одобренный профиль клиента"),
+    RegistrationRequestNotFound: (404, "REGISTRATION_REQUEST_NOT_FOUND", "Анкета не найдена"),
+    RegistrationDocumentNotFound: (404, "REGISTRATION_DOCUMENT_NOT_FOUND", "Документ не найден"),
+    RegistrationDecisionConflict: (409, "REGISTRATION_ALREADY_REVIEWED", "По анкете уже принято решение"),
+    RegistrationDocumentAlreadyUsed: (
+        409,
+        "REGISTRATION_DOCUMENT_ALREADY_USED",
+        "Паспорт или водительское удостоверение уже указаны в другой анкете",
+    ),
+    ClientDocumentAlreadyRegistered: (
+        409,
+        "CLIENT_DOCUMENT_ALREADY_REGISTERED",
+        "Паспорт или водительское удостоверение уже привязаны к клиенту",
+    ),
+    InvalidRegistrationDecision: (
+        422,
+        "INVALID_REGISTRATION_DECISION",
+        "Укажите причину только для отказа, до 500 символов",
+    ),
     InvalidRegistrationDocument: (
         422,
         "INVALID_REGISTRATION_DOCUMENT",
@@ -66,6 +102,13 @@ _REGISTRATION_REQUEST_ERRORS: dict[type[RegistrationRequestError], tuple[int, st
         "DUPLICATE_REGISTRATION_DOCUMENTS",
         "Приложите разные файлы для паспорта и водительского удостоверения",
     ),
+}
+
+_UPLOAD_ERRORS: dict[type[UploadError], tuple[int, str, str]] = {
+    UploadNotFound: (404, "UPLOAD_NOT_FOUND", "Загрузка не найдена или срок её действия истёк"),
+    UploadPurposeMismatch: (422, "UPLOAD_PURPOSE_MISMATCH", "Назначение загрузки не соответствует документу"),
+    UploadPurposeForbidden: (403, "UPLOAD_PURPOSE_FORBIDDEN", "Нет доступа к этой категории загрузок"),
+    InvalidUploadFile: (422, "INVALID_UPLOAD_FILE", "Формат файла не разрешён для этой категории или превышен лимит 5 МБ"),
 }
 
 _RENTAL_REQUEST_ERRORS: dict[type[RentalRequestError], tuple[int, str, str]] = {
@@ -114,6 +157,17 @@ def storage_unavailable_response(request: Request, error: ObjectStorageUnavailab
     return _error_response(
         503, "DOCUMENT_STORAGE_UNAVAILABLE", "Хранилище документов временно недоступно", request_id,
     )
+
+
+def database_not_ready_response(request: Request) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None) or str(uuid4())
+    return _error_response(503, "DATABASE_NOT_READY", "База данных недоступна или миграции не актуальны", request_id)
+
+
+def upload_error_response(request: Request, error: UploadError) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None) or str(uuid4())
+    status_code, code, message = _UPLOAD_ERRORS[type(error)]
+    return _error_response(status_code, code, message, request_id, "file" if isinstance(error, InvalidUploadFile) else None)
 
 
 def request_validation_error_response(

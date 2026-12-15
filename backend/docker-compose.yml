@@ -26,6 +26,19 @@ services:
         condition: service_completed_successfully
       s3:
         condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os, urllib.request;
+          port = os.environ["UVICORN_PORT"];
+          urllib.request.urlopen(f"http://127.0.0.1:{port}/api/v1/health/ready", timeout=4).close()
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
   s3:
     image: chrislusf/seaweedfs:4.57

@@ -10,6 +10,30 @@ class RegistrationAlreadyApproved(RegistrationRequestError):
     pass
 
 
+class RegistrationRequestNotFound(RegistrationRequestError):
+    pass
+
+
+class RegistrationDocumentNotFound(RegistrationRequestError):
+    pass
+
+
+class RegistrationDecisionConflict(RegistrationRequestError):
+    pass
+
+
+class InvalidRegistrationDecision(RegistrationRequestError):
+    pass
+
+
+class ClientDocumentAlreadyRegistered(RegistrationRequestError):
+    pass
+
+
+class RegistrationDocumentAlreadyUsed(RegistrationRequestError):
+    pass
+
+
 class InvalidRegistrationDocumentSet(RegistrationRequestError):
     pass
 

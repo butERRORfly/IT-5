@@ -16,3 +16,7 @@ class UserLoginResponseSchema(BaseModel):
     can_rent: bool
     expires_at: datetime
     csrf_token: str
+
+
+class CurrentUserResponseSchema(UserLoginResponseSchema):
+    login: str

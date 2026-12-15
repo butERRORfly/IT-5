@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "includes/registration_status.html" import registration_status %}
+{% block title %}Мои анкеты{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('profile_page').path }}">К профилю</a>
+<h1 class="h3 mt-3">Мои анкеты</h1>
+
+{% if registrations %}
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th scope="col">Дата подачи</th>
+                <th scope="col">Статус</th>
+                <th scope="col">Анкета</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for registration in registrations %}
+            <tr>
+                <td><time datetime="{{ registration.submitted_at.isoformat() }}">{{ registration.submitted_at.strftime('%d.%m.%Y %H:%M %Z') }}</time></td>
+                <td>{{ registration_status(registration.status) }}</td>
+                <td><a href="{{ url_for('own_registration_request_page', request_id=registration.id).path }}">Открыть анкету</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p>На этой странице нет анкет.</p>
+{% endif %}
+
+{% if page > 1 or has_next %}
+<nav class="d-flex gap-2" aria-label="Страницы истории анкет">
+    {% if page > 1 %}
+    <a class="btn btn-outline-secondary" href="?page={{ page - 1 }}">Назад</a>
+    {% endif %}
+    {% if has_next %}
+    <a class="btn btn-outline-secondary" href="?page={{ page + 1 }}">Далее</a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endblock %}
