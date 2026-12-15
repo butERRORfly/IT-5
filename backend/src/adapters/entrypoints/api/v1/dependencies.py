@@ -25,6 +25,7 @@ from backend.src.infrastructure.database.postgres import session_factory
 from backend.src.infrastructure.database.unit_of_work import SqlAlchemyUnitOfWork
 from backend.src.infrastructure.storage.s3 import S3ObjectStorage
 from backend.src.infrastructure.utils.password_hasher import ArgonPasswordHasherABC
+from backend.src.infrastructure.utils.rental_contract_pdf import ReportLabRentalContractRenderer
 
 
 def get_register_user() -> RegisterUser:
@@ -104,7 +105,10 @@ def get_registration_review_service() -> RegistrationReviewService:
 
 
 def get_rental_service() -> RentalService:
-    return RentalService(SqlAlchemyUnitOfWork(session_factory))
+    return RentalService(
+        uow=SqlAlchemyUnitOfWork(session_factory),
+        contract_renderer=ReportLabRentalContractRenderer(),
+    )
 
 
 def get_rental_request_service() -> RentalRequestService:

@@ -21,7 +21,7 @@ from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
     RENTAL_REQUEST_RESOURCE_NOT_FOUND_RESPONSE,
     VALIDATION_ERROR_RESPONSE,
 )
-from backend.src.adapters.entrypoints.api.v1.schemas.responses.rental import RentalResponseSchema
+from backend.src.adapters.entrypoints.api.v1.schemas.responses.rental import EXISTING_RENTAL_RESPONSE, RentalResponseSchema
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.rental_request import (
     RentalRequestResponseSchema,
 )
@@ -101,7 +101,7 @@ def cancel_rental_request(
     dependencies=[Depends(require_session_csrf)],
     responses={
         **_OWNED_REQUEST_ERRORS,
-        200: {"model": RentalResponseSchema, "description": "Существующий договор"},
+        200: EXISTING_RENTAL_RESPONSE,
         409: RENTAL_DRAFT_CONFLICT_RESPONSE,
     },
 )

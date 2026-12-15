@@ -29,3 +29,6 @@ class RentalResponseSchema(BaseModel):
     actual_return_at: datetime | None
     actual_return_location_id: UUID | None
     closed_at: datetime | None
+
+
+EXISTING_RENTAL_RESPONSE = {"model": RentalResponseSchema, "description": "Существующий договор"}

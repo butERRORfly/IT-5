@@ -2,7 +2,6 @@ import logging
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
-from decimal import Decimal
 from uuid import UUID, uuid4
 
 from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
@@ -20,6 +19,7 @@ from backend.src.application.exceptions.rental_request import (
 )
 from backend.src.application.exceptions.upload import UploadNotFound
 from backend.src.application.ports.object_storage_repository import ObjectStorageABC
+from backend.src.application.ports.rental_contract_renderer import RentalContractRendererABC
 from backend.src.application.services.file_storage import PDF_MEDIA_TYPE, prepare_upload, upload_content_type
 from backend.src.application.services.get_current_user import CurrentUserContext
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
@@ -27,19 +27,17 @@ from backend.src.domain.car import Car, CarStatus
 from backend.src.domain.files import UploadPurpose
 from backend.src.domain.rental import Rental, RentalContractDetails, RentalStatus, billable_days
 from backend.src.domain.rental_request import RentalRequestStatus
-from backend.src.infrastructure.constants.constants import MAX_DOCUMENT_BYTES
-from backend.src.infrastructure.utils.pdf import render_pdf
-from backend.src.infrastructure.utils.rental_contract_pdf import rental_contract_template
+from backend.src.infrastructure.constants.constants import MAX_DOCUMENT_BYTES, MAX_PRICE, CENT
 
 logger = logging.getLogger(__name__)
 
-_MAX_PRICE = Decimal("9999999999.99")
-_CENT = Decimal("0.01")
-
 
 class RentalService:
-    def __init__(self, uow: UnitOfWorkABC) -> None:
+    def __init__(
+            self, uow: UnitOfWorkABC, contract_renderer: RentalContractRendererABC,
+    ) -> None:
         self._uow = uow
+        self._contract_renderer = contract_renderer
 
     def create_draft(self, client_id: UUID, request_id: UUID) -> tuple[Rental, bool]:
         with self._uow as uow:
@@ -55,12 +53,12 @@ class RentalService:
             rate = uow.fleet.get_daily_rate(request.car_id)
             if rate is None:
                 raise CarNotFound()
-            if not rate.is_finite() or not 0 <= rate <= _MAX_PRICE:
+            if not rate.is_finite() or not 0 <= rate <= MAX_PRICE:
                 raise InvalidRentalPrice()
 
             days = billable_days(request.requested_start_at, request.requested_end_at)
             total_cost = rate * days
-            if total_cost > _MAX_PRICE:
+            if total_cost > MAX_PRICE:
                 raise InvalidRentalPrice()
 
             rental_id = uuid4()
@@ -74,8 +72,8 @@ class RentalService:
                 contract_number=f"R-{rental_id.hex}",
                 start_date=request.requested_start_at,
                 end_date=request.requested_end_at,
-                daily_rate_at_booking=rate.quantize(_CENT),
-                total_cost=total_cost.quantize(_CENT),
+                daily_rate_at_booking=rate.quantize(CENT),
+                total_cost=total_cost.quantize(CENT),
                 status=RentalStatus.DRAFT,
                 created_at=datetime.now(UTC),
             )
@@ -88,11 +86,11 @@ class RentalService:
             return self._get_accessible_rental(uow, current, rental_id)
 
     def sign(
-        self,
-        current: CurrentUserContext,
-        rental_id: UUID,
-        upload_id: UUID,
-        get_storage: Callable[[], ObjectStorageABC],
+            self,
+            current: CurrentUserContext,
+            rental_id: UUID,
+            upload_id: UUID,
+            get_storage: Callable[[], ObjectStorageABC],
     ) -> Rental:
         client_id = self._require_client_id(current)
         with self._uow as uow:
@@ -147,7 +145,7 @@ class RentalService:
             if rental.status is RentalStatus.CANCELLED:
                 return rental
             if rental.car_id != original.car_id or rental.status not in (
-                RentalStatus.DRAFT, RentalStatus.RESERVED,
+                    RentalStatus.DRAFT, RentalStatus.RESERVED,
             ):
                 raise InvalidRentalState()
 
@@ -171,7 +169,7 @@ class RentalService:
         if car.current_location_id != rental.pickup_location_id:
             return "Автомобиль не находится в согласованном пункте выдачи"
         if uow.rentals.has_overlap(
-            rental.car_id, rental.start_date, rental.end_date, exclude_id=rental.id,
+                rental.car_id, rental.start_date, rental.end_date, exclude_id=rental.id,
         ):
             return "Автомобиль уже забронирован на пересекающийся период"
         return None
@@ -192,10 +190,10 @@ class RentalService:
             logger.warning("Не удалось удалить непривязанный файл договора %s", rental_id)
 
     def download_contract(
-        self,
-        current: CurrentUserContext,
-        rental_id: UUID,
-        get_storage: Callable[[], ObjectStorageABC],
+            self,
+            current: CurrentUserContext,
+            rental_id: UUID,
+            get_storage: Callable[[], ObjectStorageABC],
     ) -> tuple[str, bytes]:
         document: RentalContractDetails | str | None
         with self._uow as uow:
@@ -217,14 +215,14 @@ class RentalService:
             except ObjectStorageUnavailable:
                 raise ObjectStorageUnavailable() from None
         else:
-            content = render_pdf(rental_contract_template, 1, (rental, document))
+            content = self._contract_renderer.render(rental, document)
 
         if upload_content_type(content, UploadPurpose.SIGNED_CONTRACT) != PDF_MEDIA_TYPE:
             raise RentalContractUnavailable()
         return rental.contract_number, content
 
     def _get_accessible_rental(
-        self, uow: UnitOfWorkABC, current: CurrentUserContext, rental_id: UUID,
+            self, uow: UnitOfWorkABC, current: CurrentUserContext, rental_id: UUID,
     ) -> Rental:
         client_id = None if "admin" in current.roles else self._require_client_id(current)
         return self._get_rental(uow, rental_id, client_id)
@@ -237,7 +235,7 @@ class RentalService:
 
     @staticmethod
     def _get_rental(
-        uow: UnitOfWorkABC, rental_id: UUID, client_id: UUID | None, *, for_update: bool = False,
+            uow: UnitOfWorkABC, rental_id: UUID, client_id: UUID | None, *, for_update: bool = False,
     ) -> Rental:
         rental = uow.rentals.get_by_id(rental_id, client_id=client_id, for_update=for_update)
         if rental is None:

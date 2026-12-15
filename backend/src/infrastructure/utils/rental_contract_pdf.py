@@ -4,7 +4,14 @@ from xml.sax.saxutils import escape
 from reportlab.lib.styles import StyleSheet1
 from reportlab.platypus import Flowable, Paragraph, Spacer
 
+from backend.src.application.ports.rental_contract_renderer import RentalContractRendererABC
 from backend.src.domain.rental import Rental, RentalContractDetails
+from backend.src.infrastructure.utils.pdf import render_pdf
+
+
+class ReportLabRentalContractRenderer(RentalContractRendererABC):
+    def render(self, rental: Rental, details: RentalContractDetails) -> bytes:
+        return render_pdf(rental_contract_template, 1, (rental, details))
 
 
 def rental_contract_template(

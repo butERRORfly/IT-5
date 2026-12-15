@@ -12,6 +12,7 @@ from backend.src.adapters.entrypoints.api.v1.rental_requests import rental_reque
 from backend.src.adapters.entrypoints.api.v1.index import index
 from backend.src.adapters.entrypoints.api.v1.health import health
 from backend.src.adapters.entrypoints.api.v1.auth import auth_pages, login, logout, me, register
+from backend.src.adapters.entrypoints.api.v1.rentals import rentals
 
 api_router = APIRouter()
 

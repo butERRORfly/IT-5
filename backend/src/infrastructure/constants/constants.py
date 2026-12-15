@@ -1,6 +1,7 @@
 import re
 
 from datetime import timedelta
+from decimal import Decimal
 
 from backend.src.application.exceptions.registration_request import (
     ClientDocumentAlreadyRegistered,
@@ -49,3 +50,6 @@ REGISTRATION_HISTORY_PAGE_SIZE = 30
 UPLOAD_TTL = timedelta(hours=1)
 
 DEFAULT_MEDIA_TYPE = "application/octet-stream"
+
+MAX_PRICE = Decimal("9999999999.99")
+CENT = Decimal("0.01")
