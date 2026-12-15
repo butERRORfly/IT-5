@@ -4,14 +4,12 @@ from uuid import UUID, uuid4
 
 from backend.src.application.exceptions.rental_request import (
     CarNotFound,
-    ClientApprovalRequired,
     InvalidRentalPeriod,
     LocationNotFound,
     RentalAlreadyExists,
     RentalRequestCannotBeCancelled,
     RentalRequestNotFound,
 )
-from backend.src.application.services.client_access import find_rental_client_id
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.domain.car import CarStatus
 from backend.src.domain.rental_request import RentalRequest, RentalRequestStatus
@@ -23,7 +21,7 @@ class RentalRequestService:
 
     def submit(
         self,
-        user_id: UUID,
+        client_id: UUID,
         car_id: UUID,
         pickup_location_id: UUID,
         return_location_id: UUID,
@@ -42,7 +40,6 @@ class RentalRequestService:
             raise InvalidRentalPeriod(field="requested_end_at")
 
         with self._uow as uow:
-            client_id = self._get_client_id(uow, user_id)
             car = uow.fleet.get_car(car_id)
             if car is None:
                 raise CarNotFound()
@@ -78,17 +75,15 @@ class RentalRequestService:
             uow.commit()
         return rental_request
 
-    def get(self, user_id: UUID, request_id: UUID) -> RentalRequest:
+    def get(self, client_id: UUID, request_id: UUID) -> RentalRequest:
         with self._uow as uow:
-            client_id = self._get_client_id(uow, user_id)
             rental_request = uow.rental_requests.get_owned(request_id, client_id)
             if rental_request is None:
                 raise RentalRequestNotFound()
             return rental_request
 
-    def cancel(self, user_id: UUID, request_id: UUID) -> RentalRequest:
+    def cancel(self, client_id: UUID, request_id: UUID) -> RentalRequest:
         with self._uow as uow:
-            client_id = self._get_client_id(uow, user_id)
             rental_request = uow.rental_requests.get_owned(request_id, client_id, for_update=True)
             if rental_request is None:
                 raise RentalRequestNotFound()
@@ -105,11 +100,3 @@ class RentalRequestService:
             uow.rental_requests.cancel(request_id)
             uow.commit()
             return replace(rental_request, status=RentalRequestStatus.CANCELLED)
-
-    @staticmethod
-    def _get_client_id(uow: UnitOfWorkABC, user_id: UUID) -> UUID:
-        roles = uow.users.get_role_codes(user_id)
-        client_id = find_rental_client_id(uow, user_id, roles)
-        if client_id is None:
-            raise ClientApprovalRequired()
-        return client_id

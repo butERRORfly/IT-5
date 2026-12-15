@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends
 
 from backend.src.adapters.entrypoints.api.v1.dependencies import (
     get_rental_service,
-    get_required_session,
+    get_required_user_context,
 )
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
     ACCESS_FORBIDDEN_RESPONSE,
@@ -14,9 +14,9 @@ from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
     VALIDATION_ERROR_RESPONSE,
 )
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.rental import RentalResponseSchema
+from backend.src.application.services.get_current_user import CurrentUserContext
 from backend.src.application.services.rental import RentalService
 from backend.src.domain.rental import Rental
-from backend.src.domain.user import User
 
 router = APIRouter(prefix="/rentals")
 
@@ -33,8 +33,7 @@ router = APIRouter(prefix="/rentals")
 )
 def get_rental(
         id: UUID,
-        session: Annotated[tuple[User, UUID], Depends(get_required_session)],
+        current: Annotated[CurrentUserContext, Depends(get_required_user_context)],
         service: Annotated[RentalService, Depends(get_rental_service)],
 ) -> Rental:
-    user, _ = session
-    return service.get(user.id, id)
+    return service.get(current, id)

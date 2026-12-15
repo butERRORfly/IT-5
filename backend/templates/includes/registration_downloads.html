@@ -1,0 +1,13 @@
+{% macro registration_downloads(request_id, documents) %}
+{% if documents %}
+<ul>
+    {% for document in documents %}
+    <li>
+        <a href="{{ url_for('download_own_registration_document', request_id=request_id, document_id=document.id).path }}">
+            {{ 'Скачать паспорт' if document.document_type == 'passport' else 'Скачать водительское удостоверение' }}
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% endmacro %}

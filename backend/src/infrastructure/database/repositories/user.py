@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from backend.src.application.ports.user_repository import UserRepositoryABC
@@ -52,3 +53,12 @@ class PostgresUserRepository(UserRepositoryABC):
             .order_by(Role.code)
         )
         return tuple(self._session.scalars(statement))
+
+    def assign_client_role(self, user_id: UUID) -> None:
+        role_id = self._session.scalars(select(Role.id).where(Role.code == "client")).one()
+        statement = (
+            insert(UserRole)
+            .values(user_id=user_id, role_id=role_id)
+            .on_conflict_do_nothing(index_elements=[UserRole.user_id, UserRole.role_id])
+        )
+        self._session.execute(statement)

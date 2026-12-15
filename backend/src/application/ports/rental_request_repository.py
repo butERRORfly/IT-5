@@ -5,12 +5,16 @@ from uuid import UUID
 
 from backend.src.domain.car import Car
 from backend.src.domain.rental import Rental
+from backend.src.domain.registration_request import RegistrationRequest
 from backend.src.domain.rental_request import RentalRequest
 
 
 class ClientRepositoryABC(ABC):
     @abstractmethod
     def get_approved_id(self, user_id: UUID) -> UUID | None: ...
+
+    @abstractmethod
+    def add_from_registration(self, registration: RegistrationRequest, created_at: datetime) -> None: ...
 
 
 class FleetRepositoryABC(ABC):

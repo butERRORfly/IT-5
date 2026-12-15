@@ -1,6 +1,12 @@
 import re
 
-from backend.src.application.exceptions.registration_request import RegistrationRequestPending
+from datetime import timedelta
+
+from backend.src.application.exceptions.registration_request import (
+    ClientDocumentAlreadyRegistered,
+    RegistrationAlreadyApproved,
+    RegistrationRequestPending,
+)
 from backend.src.application.exceptions.user import UserAlreadyExists
 
 SESSION_COOKIE_NAME = "session"
@@ -13,6 +19,16 @@ UNIQUE_VIOLATIONS: dict[tuple[str, str], tuple[type[Exception], str]] = {
         RegistrationRequestPending,
         "Заявка уже ожидает рассмотрения",
     ),
+    ("clients", "uq_clients_passport_number_fingerprint"): (
+        ClientDocumentAlreadyRegistered, "Паспорт или удостоверение уже привязаны к клиенту",
+    ),
+    ("clients", "clients_driver_license_key"): (
+        ClientDocumentAlreadyRegistered, "Паспорт или удостоверение уже привязаны к клиенту",
+    ),
+    ("clients", "clients_user_id_key"): (RegistrationAlreadyApproved, "Профиль клиента уже существует"),
+    ("clients", "clients_registration_request_id_key"): (
+        RegistrationAlreadyApproved, "Профиль по этой заявке уже существует",
+    ),
 }
 
 MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
@@ -23,6 +39,13 @@ DOCUMENT_SIGNATURES = {
     b"\xff\xd8\xff": "image/jpeg",
 }
 
-DOCUMENT_NUMBER = re.compile(r"([0-9]{2}) ?([0-9]{2}) ?([0-9]{6})")
+DOCUMENT_NUMBER = re.compile(r"[0-9]{10}")
 PHONE_NUMBER = re.compile(r"(?:\+[1-9]|8)[0-9]*(?:[ -][0-9]+| ?\([0-9]+\)[0-9]*)*")
 SPACE_TRANSLATION = str.maketrans({"\u00a0": " ", "\u202f": " "})
+
+ADMIN_PAGE_SIZE = 30
+REGISTRATION_HISTORY_PAGE_SIZE = 30
+
+UPLOAD_TTL = timedelta(hours=1)
+
+DEFAULT_MEDIA_TYPE = "application/octet-stream"

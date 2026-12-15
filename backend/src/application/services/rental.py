@@ -10,7 +10,7 @@ from backend.src.application.exceptions.rental_request import (
     RentalRequestNotApproved,
     RentalRequestNotFound,
 )
-from backend.src.application.services.client_access import find_rental_client_id
+from backend.src.application.services.get_current_user import CurrentUserContext
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.domain.rental import Rental, RentalStatus, billable_days
 from backend.src.domain.rental_request import RentalRequestStatus
@@ -23,13 +23,8 @@ class RentalService:
     def __init__(self, uow: UnitOfWorkABC) -> None:
         self._uow = uow
 
-    def create_draft(self, user_id: UUID, request_id: UUID) -> tuple[Rental, bool]:
+    def create_draft(self, client_id: UUID, request_id: UUID) -> tuple[Rental, bool]:
         with self._uow as uow:
-            roles = uow.users.get_role_codes(user_id)
-            client_id = find_rental_client_id(uow, user_id, roles)
-            if client_id is None:
-                raise ClientApprovalRequired()
-
             request = uow.rental_requests.get_owned(request_id, client_id, for_update=True)
             if request is None:
                 raise RentalRequestNotFound()
@@ -70,15 +65,14 @@ class RentalService:
             uow.commit()
             return rental, True
 
-    def get(self, user_id: UUID, rental_id: UUID) -> Rental:
-        with self._uow as uow:
-            roles = uow.users.get_role_codes(user_id)
-            client_id = None
-            if "admin" not in roles:
-                client_id = find_rental_client_id(uow, user_id, roles)
-                if client_id is None:
-                    raise ClientApprovalRequired()
+    def get(self, current: CurrentUserContext, rental_id: UUID) -> Rental:
+        client_id = None
+        if "admin" not in current.roles:
+            client_id = current.client_id
+            if client_id is None:
+                raise ClientApprovalRequired()
 
+        with self._uow as uow:
             rental = uow.rentals.get_by_id(rental_id, client_id=client_id)
             if rental is None:
                 raise RentalNotFound()

@@ -16,3 +16,6 @@ class UserRepositoryABC(ABC):
 
     @abstractmethod
     def get_role_codes(self, user_id: UUID) -> tuple[str, ...]: ...
+
+    @abstractmethod
+    def assign_client_role(self, user_id: UUID) -> None: ...

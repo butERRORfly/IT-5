@@ -5,13 +5,16 @@ from uuid import UUID
 from fastapi import Depends, Request
 
 from backend.src.adapters.entrypoints.api.v1.auth.csrf import require_csrf
-from backend.src.adapters.entrypoints.api.v1.errors import SessionRequired
+from backend.src.adapters.entrypoints.api.v1.errors import AdminRequired, SessionRequired
 from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
+from backend.src.application.exceptions.rental_request import ClientApprovalRequired
 from backend.src.application.ports.object_storage_repository import ObjectStorageABC
-from backend.src.application.services.get_current_user import GetCurrentUser
+from backend.src.application.services.create_upload import CreateUpload
+from backend.src.application.services.get_current_user import CurrentUserContext, GetCurrentUser
 from backend.src.application.services.login_user import LoginUser
 from backend.src.application.services.logout_user import LogoutUser
 from backend.src.application.services.register_user import RegisterUser
+from backend.src.application.services.registration_review import RegistrationReviewService
 from backend.src.application.services.rental import RentalService
 from backend.src.application.services.rental_request import RentalRequestService
 from backend.src.application.services.submit_registration_request import SubmitRegistrationRequest
@@ -60,6 +63,46 @@ def get_required_session(request: Request) -> tuple[User, UUID]:
     return current
 
 
+def get_required_user_context(request: Request) -> CurrentUserContext:
+    service = GetCurrentUser(SqlAlchemyUnitOfWork(session_factory))
+    current = service.execute_with_context(request.cookies.get(SESSION_COOKIE_NAME))
+    if current is None:
+        raise SessionRequired()
+    return current
+
+
+def require_client(
+        current: Annotated[CurrentUserContext, Depends(get_required_user_context)],
+) -> UUID:
+    if current.client_id is None:
+        raise ClientApprovalRequired()
+    return current.client_id
+
+
+def require_session_csrf(
+        request: Request,
+        current: Annotated[CurrentUserContext, Depends(get_required_user_context)],
+) -> None:
+    require_csrf(request, current.session_id)
+
+
+def has_admin_role(user_id: UUID) -> bool:
+    with SqlAlchemyUnitOfWork(session_factory) as uow:
+        return "admin" in uow.users.get_role_codes(user_id)
+
+
+def get_admin_session(
+        session: Annotated[tuple[User, UUID], Depends(get_required_session)],
+) -> tuple[User, UUID]:
+    if not has_admin_role(session[0].id):
+        raise AdminRequired()
+    return session
+
+
+def get_registration_review_service() -> RegistrationReviewService:
+    return RegistrationReviewService(SqlAlchemyUnitOfWork(session_factory))
+
+
 def get_rental_service() -> RentalService:
     return RentalService(SqlAlchemyUnitOfWork(session_factory))
 
@@ -68,14 +111,7 @@ def get_rental_request_service() -> RentalRequestService:
     return RentalRequestService(SqlAlchemyUnitOfWork(session_factory))
 
 
-def get_rental_request_user(request: Request) -> User:
-    user, session_id = get_required_session(request)
-    if request.method == "POST":
-        require_csrf(request, session_id)
-    return user
-
-
-def get_registration_storage() -> ObjectStorageABC:
+def get_registration_storage() -> S3ObjectStorage:
     secret = settings.s3_secret_access_key
     if not settings.s3_endpoint_url or not settings.s3_access_key_id or not secret:
         raise ObjectStorageUnavailable()
@@ -91,3 +127,9 @@ def get_submit_registration_request(
         storage: Annotated[ObjectStorageABC, Depends(get_registration_storage)],
 ) -> SubmitRegistrationRequest:
     return SubmitRegistrationRequest(SqlAlchemyUnitOfWork(session_factory), storage)
+
+
+def get_create_upload(
+        storage: Annotated[ObjectStorageABC, Depends(get_registration_storage)],
+) -> CreateUpload:
+    return CreateUpload(storage)

@@ -5,8 +5,9 @@ from fastapi import APIRouter, Depends, Response
 
 from backend.src.adapters.entrypoints.api.v1.dependencies import (
     get_rental_request_service,
-    get_rental_request_user,
     get_rental_service,
+    require_client,
+    require_session_csrf,
 )
 from backend.src.adapters.entrypoints.api.v1.schemas.requests.rental_request import (
     RentalRequestCreateSchema,
@@ -28,7 +29,6 @@ from backend.src.application.services.rental import RentalService
 from backend.src.application.services.rental_request import RentalRequestService
 from backend.src.domain.rental import Rental
 from backend.src.domain.rental_request import RentalRequest
-from backend.src.domain.user import User
 
 router = APIRouter(prefix="/rental-requests")
 
@@ -47,6 +47,7 @@ _OWNED_REQUEST_ERRORS = {
     "",
     response_model=RentalRequestResponseSchema,
     status_code=201,
+    dependencies=[Depends(require_session_csrf)],
     responses={
         **_REQUEST_ERRORS,
         404: RENTAL_REQUEST_RESOURCE_NOT_FOUND_RESPONSE,
@@ -54,11 +55,11 @@ _OWNED_REQUEST_ERRORS = {
 )
 def submit_rental_request(
         payload: RentalRequestCreateSchema,
-        user: Annotated[User, Depends(get_rental_request_user)],
+        client_id: Annotated[UUID, Depends(require_client)],
         service: Annotated[RentalRequestService, Depends(get_rental_request_service)],
 ) -> RentalRequest:
     return service.submit(
-        user_id=user.id,
+        client_id=client_id,
         car_id=payload.car_id,
         pickup_location_id=payload.pickup_location_id,
         return_location_id=payload.return_location_id,
@@ -70,15 +71,16 @@ def submit_rental_request(
 @router.get("/{id}", response_model=RentalRequestResponseSchema, responses=_OWNED_REQUEST_ERRORS)
 def get_rental_request(
         id: UUID,
-        user: Annotated[User, Depends(get_rental_request_user)],
+        client_id: Annotated[UUID, Depends(require_client)],
         service: Annotated[RentalRequestService, Depends(get_rental_request_service)],
 ) -> RentalRequest:
-    return service.get(user.id, id)
+    return service.get(client_id, id)
 
 
 @router.post(
     "/{id}/cancel",
     response_model=RentalRequestResponseSchema,
+    dependencies=[Depends(require_session_csrf)],
     responses={
         **_OWNED_REQUEST_ERRORS,
         409: RENTAL_REQUEST_CONFLICT_RESPONSE,
@@ -86,16 +88,17 @@ def get_rental_request(
 )
 def cancel_rental_request(
         id: UUID,
-        user: Annotated[User, Depends(get_rental_request_user)],
+        client_id: Annotated[UUID, Depends(require_client)],
         service: Annotated[RentalRequestService, Depends(get_rental_request_service)],
 ) -> RentalRequest:
-    return service.cancel(user.id, id)
+    return service.cancel(client_id, id)
 
 
 @router.post(
     "/{id}/rental",
     response_model=RentalResponseSchema,
     status_code=201,
+    dependencies=[Depends(require_session_csrf)],
     responses={
         **_OWNED_REQUEST_ERRORS,
         200: {"model": RentalResponseSchema, "description": "Существующий договор"},
@@ -105,10 +108,10 @@ def cancel_rental_request(
 def create_rental_draft(
         id: UUID,
         response: Response,
-        user: Annotated[User, Depends(get_rental_request_user)],
+        client_id: Annotated[UUID, Depends(require_client)],
         service: Annotated[RentalService, Depends(get_rental_service)],
 ) -> Rental:
-    rental, created = service.create_draft(user.id, id)
+    rental, created = service.create_draft(client_id, id)
     if not created:
         response.status_code = 200
     return rental

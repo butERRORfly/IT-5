@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "includes/registration_status.html" import registration_status %}
+{% block title %}Анкеты клиентов{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Анкеты клиентов</h1>
+<form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="get">
+    <label for="status">Статус</label>
+    <select class="form-select w-auto" id="status" name="status">
+        {% for value in ('pending', 'approved', 'rejected') %}
+        <option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ registration_status(value) }}</option>
+        {% endfor %}
+    </select>
+    <button class="btn btn-outline-secondary" type="submit">Показать</button>
+</form>
+
+{% if requests %}
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th scope="col">Анкета</th>
+                <th scope="col">Дата подачи</th>
+                <th scope="col">Статус</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in requests %}
+            <tr>
+                <th scope="row"><a href="{{ url_for('registration_review_page', request_id=item.id).path }}">{{ item.id }}</a></th>
+                <td>{{ item.submitted_at.strftime('%d.%m.%Y %H:%M %Z') }}</td>
+                <td>{{ registration_status(item.status) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p>Анкет с выбранным статусом пока нет.</p>
+{% endif %}
+
+{% if previous_offset is not none or next_offset is not none %}
+<nav class="d-flex gap-2" aria-label="Страницы списка анкет">
+    {% if previous_offset is not none %}
+    <a class="btn btn-outline-secondary" href="?status={{ status }}&amp;offset={{ previous_offset }}">Назад</a>
+    {% endif %}
+    {% if next_offset is not none %}
+    <a class="btn btn-outline-secondary" href="?status={{ status }}&amp;offset={{ next_offset }}">Далее</a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endblock %}
