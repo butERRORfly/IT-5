@@ -13,7 +13,10 @@ engine = create_engine(
         port=settings.db_port,
         database=settings.db_name,
     ),
+    isolation_level="READ COMMITTED",
+    connect_args={"connect_timeout": 3},
     pool_pre_ping=True,
+    hide_parameters=True,
 )
 
 session_factory = sessionmaker(bind=engine)

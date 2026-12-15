@@ -1,8 +1,11 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
 from backend.src.domain.car import Car
+from backend.src.domain.rental import Rental, RentalContractDetails
+from backend.src.domain.registration_request import RegistrationRequest
 from backend.src.domain.rental_request import RentalRequest
 
 
@@ -10,10 +13,16 @@ class ClientRepositoryABC(ABC):
     @abstractmethod
     def get_approved_id(self, user_id: UUID) -> UUID | None: ...
 
+    @abstractmethod
+    def add_from_registration(self, registration: RegistrationRequest, created_at: datetime) -> None: ...
+
 
 class FleetRepositoryABC(ABC):
     @abstractmethod
-    def get_car(self, car_id: UUID) -> Car | None: ...
+    def get_daily_rate(self, car_id: UUID) -> Decimal | None: ...
+
+    @abstractmethod
+    def get_car(self, car_id: UUID, *, for_update: bool = False) -> Car | None: ...
 
     @abstractmethod
     def get_existing_location_ids(self, location_ids: set[UUID]) -> set[UUID]: ...
@@ -21,7 +30,35 @@ class FleetRepositoryABC(ABC):
 
 class RentalRepositoryABC(ABC):
     @abstractmethod
-    def has_overlap(self, car_id: UUID, start_at: datetime, end_at: datetime) -> bool: ...
+    def add(self, rental: Rental) -> None: ...
+
+    @abstractmethod
+    def get_by_request_id(self, request_id: UUID) -> Rental | None: ...
+
+    @abstractmethod
+    def get_by_id(
+        self, rental_id: UUID, *, client_id: UUID | None = None, for_update: bool = False,
+    ) -> Rental | None: ...
+
+    @abstractmethod
+    def get_contract_details(self, rental_id: UUID) -> RentalContractDetails | None: ...
+
+    @abstractmethod
+    def get_contract_file_key(self, rental_id: UUID, *, for_update: bool = False) -> str | None: ...
+
+    @abstractmethod
+    def mark_reserved(self, rental_id: UUID, signed_at: datetime, file_key: str) -> None: ...
+
+    @abstractmethod
+    def mark_confirmed(self, rental_id: UUID) -> None: ...
+
+    @abstractmethod
+    def mark_cancelled(self, rental_id: UUID) -> None: ...
+
+    @abstractmethod
+    def has_overlap(
+        self, car_id: UUID, start_at: datetime, end_at: datetime, *, exclude_id: UUID | None = None,
+    ) -> bool: ...
 
     @abstractmethod
     def exists_for_request(self, request_id: UUID) -> bool: ...

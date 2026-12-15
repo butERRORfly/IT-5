@@ -1,8 +1,13 @@
+from uuid import UUID
+
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.infrastructure.database.errors import map_integrity_error
+from backend.src.infrastructure.database.repositories.payment import PostgresPaymentRepository
+from backend.src.infrastructure.database.repositories.registration_request import PostgresRegistrationRequestRepository
 from backend.src.infrastructure.database.repositories.rental_request import (
     PostgresClientRepository,
     PostgresFleetRepository,
@@ -34,7 +39,9 @@ class SqlAlchemyUnitOfWork(UnitOfWorkABC):
         self.clients = PostgresClientRepository(session)
         self.fleet = PostgresFleetRepository(session)
         self.rentals = PostgresRentalRepository(session)
+        self.payments = PostgresPaymentRepository(session)
         self.rental_requests = PostgresRentalRequestRepository(session)
+        self.registration_requests = PostgresRegistrationRequestRepository(session)
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
@@ -45,6 +52,12 @@ class SqlAlchemyUnitOfWork(UnitOfWorkABC):
             if self._session is not None:
                 self._session.close()
                 self._session = None
+
+    def set_actor_user_id(self, actor_user_id: UUID) -> None:
+        self._active_session.execute(select(func.set_config("app.actor_user_id", str(actor_user_id), True)))
+
+    def set_rental_cancellation_reason(self, reason: str) -> None:
+        self._active_session.execute(select(func.set_config("app.rental_cancellation_reason", reason, True)))
 
     def commit(self) -> None:
         try:

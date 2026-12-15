@@ -30,3 +30,31 @@ class RentalAlreadyExists(RentalRequestError):
 
 class RentalRequestCannotBeCancelled(RentalRequestError):
     pass
+
+
+class RentalRequestNotApproved(RentalRequestError):
+    pass
+
+
+class InvalidRentalPrice(RentalRequestError):
+    pass
+
+
+class RentalNotFound(RentalRequestError):
+    pass
+
+
+class RentalContractUnavailable(RentalRequestError):
+    pass
+
+
+class InvalidRentalState(RentalRequestError):
+    pass
+
+
+class RentalAlreadySigned(RentalRequestError):
+    pass
+
+
+class ReservationConflict(RentalRequestError):
+    pass

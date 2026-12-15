@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "includes/registration_status.html" import registration_status %}
+{% block title %}Рассмотрение анкеты{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('registration_queue_page').path }}">К списку анкет</a>
+<h1 class="h3 mt-3">Анкета клиента</h1>
+<dl>
+    <dt>Статус</dt>
+    <dd>{{ registration_status(registration.status) }}</dd>
+    <dt>ФИО</dt>
+    <dd>{{ registration.full_name }}</dd>
+    <dt>Паспорт</dt>
+    <dd>{{ registration.passport_number }}</dd>
+    <dt>Водительское удостоверение</dt>
+    <dd>{{ registration.driver_license }}</dd>
+    <dt>Телефон</dt>
+    <dd>{{ registration.phone }}</dd>
+    {% if registration.reviewed_at %}
+    <dt>Рассмотрено</dt>
+    <dd>{{ registration.reviewed_at.strftime('%d.%m.%Y %H:%M %Z') }}</dd>
+    {% endif %}
+    {% if registration.rejection_reason %}
+    <dt>Причина отказа</dt>
+    <dd>{{ registration.rejection_reason }}</dd>
+    {% endif %}
+</dl>
+<h2 class="h5">Документы</h2>
+<ul>
+    {% for document in registration.documents %}
+    <li>
+        <a href="{{ url_for('download_registration_document', request_id=registration.id, document_id=document.id).path }}">
+            {{ 'Паспорт' if document.document_type == 'passport' else 'Водительское удостоверение' }}
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+
+{% if registration.status == 'pending' %}
+{% set decision_url = url_for('decide_registration_request', request_id=registration.id).path %}
+{% set review_url = url_for('registration_review_page', request_id=registration.id).path %}
+<form class="mb-3" action="{{ decision_url }}" method="post" data-auth-form
+      data-success-url="{{ review_url }}" data-csrf-token="{{ csrf_token }}">
+    <input type="hidden" name="status" value="approved">
+    <p class="alert alert-danger" role="alert" data-form-error hidden></p>
+    <button class="btn btn-success" type="submit">Одобрить</button>
+</form>
+<form action="{{ decision_url }}" method="post" data-auth-form
+      data-success-url="{{ review_url }}" data-csrf-token="{{ csrf_token }}">
+    <input type="hidden" name="status" value="rejected">
+    <div class="mb-3">
+        <label class="form-label" for="reason">Причина отказа</label>
+        <textarea class="form-control" id="reason" name="reason" maxlength="500" required></textarea>
+    </div>
+    <p class="alert alert-danger" role="alert" data-form-error hidden></p>
+    <button class="btn btn-outline-danger" type="submit">Отклонить</button>
+</form>
+<script src="{{ url_for('static', path='/auth.js').path }}?v=2" defer></script>
+{% endif %}
+{% endblock %}

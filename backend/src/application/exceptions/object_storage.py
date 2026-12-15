@@ -1,0 +1,2 @@
+class ObjectStorageUnavailable(Exception):
+    pass

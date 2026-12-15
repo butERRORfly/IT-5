@@ -5,40 +5,149 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import ApiErrorSchema
+from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
+from backend.src.application.exceptions.payment import (
+    PaymentAlreadyConfirmed,
+    PaymentNotFound,
+    PaymentPending,
+    PaymentReceiptConflict,
+)
+from backend.src.application.exceptions.registration_request import (
+    ClientDocumentAlreadyRegistered,
+    DuplicateRegistrationDocuments,
+    InvalidRegistrationDecision,
+    InvalidRegistrationDocument,
+    InvalidRegistrationDocumentSet,
+    RegistrationAlreadyApproved,
+    RegistrationDecisionConflict,
+    RegistrationDocumentAlreadyUsed,
+    RegistrationDocumentNotFound,
+    RegistrationRequestError,
+    RegistrationRequestNotFound,
+    RegistrationRequestPending,
+)
 from backend.src.application.exceptions.rental_request import (
     CarNotFound,
     ClientApprovalRequired,
     InvalidRentalPeriod,
+    InvalidRentalPrice,
+    InvalidRentalState,
     LocationNotFound,
     RentalAlreadyExists,
+    RentalAlreadySigned,
+    RentalContractUnavailable,
+    RentalNotFound,
     RentalRequestCannotBeCancelled,
     RentalRequestError,
+    RentalRequestNotApproved,
     RentalRequestNotFound,
+    ReservationConflict,
+)
+from backend.src.application.exceptions.upload import (
+    InvalidUploadFile,
+    UploadError,
+    UploadNotFound,
+    UploadPurposeForbidden,
+    UploadPurposeMismatch,
 )
 from backend.src.application.exceptions.user import InvalidCredentials, UserAlreadyExists
 
 
-class RentalRequestSessionRequired(RentalRequestError):
+class AuthRequestError(Exception):
     pass
 
 
-class RentalRequestOriginError(RentalRequestError):
+class SessionRequired(AuthRequestError):
     pass
 
 
-class RentalRequestCsrfError(RentalRequestError):
+class InvalidRequestOrigin(AuthRequestError):
     pass
 
+
+class InvalidCsrfToken(AuthRequestError):
+    pass
+
+
+class AdminRequired(AuthRequestError):
+    pass
+
+
+_AUTH_REQUEST_ERRORS: dict[type[AuthRequestError], tuple[int, str, str]] = {
+    SessionRequired: (401, "AUTHENTICATION_REQUIRED", "Требуется активная сессия"),
+    InvalidCsrfToken: (403, "INVALID_CSRF_TOKEN", "Некорректный CSRF-токен"),
+    AdminRequired: (403, "ADMIN_REQUIRED", "Требуется роль администратора"),
+}
+
+_REGISTRATION_REQUEST_ERRORS: dict[type[RegistrationRequestError], tuple[int, str, str]] = {
+    RegistrationRequestPending: (409, "REGISTRATION_ALREADY_PENDING", "Заявка уже ожидает рассмотрения"),
+    RegistrationAlreadyApproved: (409, "CLIENT_ALREADY_EXISTS", "У пользователя уже есть одобренный профиль клиента"),
+    RegistrationRequestNotFound: (404, "REGISTRATION_REQUEST_NOT_FOUND", "Анкета не найдена"),
+    RegistrationDocumentNotFound: (404, "REGISTRATION_DOCUMENT_NOT_FOUND", "Документ не найден"),
+    RegistrationDecisionConflict: (409, "REGISTRATION_ALREADY_REVIEWED", "По анкете уже принято решение"),
+    RegistrationDocumentAlreadyUsed: (
+        409,
+        "REGISTRATION_DOCUMENT_ALREADY_USED",
+        "Паспорт или водительское удостоверение уже указаны в другой анкете",
+    ),
+    ClientDocumentAlreadyRegistered: (
+        409,
+        "CLIENT_DOCUMENT_ALREADY_REGISTERED",
+        "Паспорт или водительское удостоверение уже привязаны к клиенту",
+    ),
+    InvalidRegistrationDecision: (
+        422,
+        "INVALID_REGISTRATION_DECISION",
+        "Укажите причину только для отказа, до 500 символов",
+    ),
+    InvalidRegistrationDocument: (
+        422,
+        "INVALID_REGISTRATION_DOCUMENT",
+        "Приложите непустой файл PDF, PNG или JPEG размером до 5 МБ",
+    ),
+    InvalidRegistrationDocumentSet: (
+        422,
+        "INVALID_REGISTRATION_DOCUMENT_SET",
+        "Приложите паспорт и водительское удостоверение",
+    ),
+    DuplicateRegistrationDocuments: (
+        422,
+        "DUPLICATE_REGISTRATION_DOCUMENTS",
+        "Приложите разные файлы для паспорта и водительского удостоверения",
+    ),
+}
+
+_UPLOAD_ERRORS: dict[type[UploadError], tuple[int, str, str]] = {
+    UploadNotFound: (404, "UPLOAD_NOT_FOUND", "Загрузка не найдена или срок её действия истёк"),
+    UploadPurposeMismatch: (422, "UPLOAD_PURPOSE_MISMATCH", "Назначение загрузки не соответствует документу"),
+    UploadPurposeForbidden: (403, "UPLOAD_PURPOSE_FORBIDDEN", "Нет доступа к этой категории загрузок"),
+    InvalidUploadFile: (422, "INVALID_UPLOAD_FILE", "Формат файла не разрешён для этой категории или превышен лимит 5 МБ"),
+}
 
 _RENTAL_REQUEST_ERRORS: dict[type[RentalRequestError], tuple[int, str, str]] = {
-    RentalRequestSessionRequired: (401, "AUTHENTICATION_REQUIRED", "Требуется активная сессия"),
-    RentalRequestCsrfError: (403, "INVALID_CSRF_TOKEN", "Некорректный CSRF-токен"),
+    PaymentNotFound: (404, "PAYMENT_NOT_FOUND", "Попытка оплаты не найдена"),
+    PaymentPending: (409, "PAYMENT_PENDING", "Сначала выполните сверку незавершённой оплаты"),
+    PaymentAlreadyConfirmed: (409, "PAYMENT_ALREADY_CONFIRMED", "Оплата уже подтверждена"),
+    PaymentReceiptConflict: (409, "PAYMENT_RECEIPT_CONFLICT", "Квитанцию нельзя привязать к платежу"),
     ClientApprovalRequired: (403, "CLIENT_APPROVAL_REQUIRED", "Требуется одобренный профиль клиента"),
     InvalidRentalPeriod: (422, "INVALID_PERIOD", "Укажите даты со смещением и окончание позже начала"),
     CarNotFound: (404, "CAR_NOT_FOUND", "Автомобиль не найден"),
     LocationNotFound: (404, "LOCATION_NOT_FOUND", "Локация не найдена"),
     RentalRequestNotFound: (404, "RENTAL_REQUEST_NOT_FOUND", "Заявка на аренду не найдена"),
     RentalAlreadyExists: (409, "RENTAL_ALREADY_EXISTS", "По заявке уже оформлен договор"),
+    RentalContractUnavailable: (
+        409, "RENTAL_CONTRACT_UNAVAILABLE", "Договор недоступен для скачивания",
+    ),
+    InvalidRentalState: (409, "INVALID_RENTAL_STATE", "Операция недоступна для текущего состояния договора"),
+    RentalAlreadySigned: (409, "ALREADY_SIGNED", "Договор уже подписан"),
+    ReservationConflict: (409, "RESERVATION_CONFLICT", "Автомобиль недоступен на согласованных условиях"),
+    RentalNotFound: (404, "RENTAL_NOT_FOUND", "Договор аренды не найден"),
+    RentalRequestNotApproved: (
+        409, "INVALID_RENTAL_STATE", "Договор можно создать только по одобренной заявке",
+    ),
+    InvalidRentalPrice: (
+        409, "INVALID_RENTAL_PRICE", "Тариф или стоимость выходят за допустимые пределы",
+    ),
     RentalRequestCannotBeCancelled: (
         409,
         "RENTAL_REQUEST_NOT_CANCELLABLE",
@@ -47,28 +156,71 @@ _RENTAL_REQUEST_ERRORS: dict[type[RentalRequestError], tuple[int, str, str]] = {
 }
 
 
+def auth_request_error_response(request: Request, error: AuthRequestError) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None) or str(uuid4())
+    if isinstance(error, InvalidRequestOrigin):
+        return invalid_origin_response(request_id)
+    status_code, code, message = _AUTH_REQUEST_ERRORS[type(error)]
+    return _error_response(status_code, code, message, request_id)
+
+
 def rental_request_error_response(request: Request, error: RentalRequestError) -> JSONResponse:
     request_id = getattr(request.state, "request_id", None) or str(uuid4())
-    if isinstance(error, RentalRequestOriginError):
-        return invalid_origin_response(request_id)
     status_code, code, message = _RENTAL_REQUEST_ERRORS[type(error)]
     field = error.field if isinstance(error, (InvalidRentalPeriod, LocationNotFound)) else None
     return _error_response(status_code, code, message, request_id, field)
+
+
+def registration_request_error_response(request: Request, error: RegistrationRequestError) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None) or str(uuid4())
+    status_code, code, message = _REGISTRATION_REQUEST_ERRORS[type(error)]
+    field = None
+    if isinstance(error, InvalidRegistrationDocument):
+        field = error.field
+    elif isinstance(error, DuplicateRegistrationDocuments):
+        field = "driver_license_document"
+    return _error_response(status_code, code, message, request_id, field)
+
+
+def storage_unavailable_response(request: Request, error: ObjectStorageUnavailable) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None) or str(uuid4())
+    return _error_response(
+        503, "DOCUMENT_STORAGE_UNAVAILABLE", "Хранилище документов временно недоступно", request_id,
+    )
+
+
+def database_not_ready_response(request: Request) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None) or str(uuid4())
+    return _error_response(503, "DATABASE_NOT_READY", "База данных недоступна или миграции не актуальны", request_id)
+
+
+def upload_error_response(request: Request, error: UploadError) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None) or str(uuid4())
+    status_code, code, message = _UPLOAD_ERRORS[type(error)]
+    return _error_response(status_code, code, message, request_id, "file" if isinstance(error, InvalidUploadFile) else None)
 
 
 def request_validation_error_response(
         request: Request,
         error: RequestValidationError,
 ) -> JSONResponse:
-    location = error.errors()[0]["loc"][1:]
+    first_error = error.errors()[0]
+    location = first_error["loc"][1:]
     field = None
     if location and isinstance(location[0], str):
         field = ".".join(str(part) for part in location)
+    message = "Проверьте данные запроса"
+    code = "VALIDATION_ERROR"
+    if first_error["type"].startswith("registration_invalid_"):
+        message = first_error["msg"]
+    elif first_error["type"] == "invalid_payment_method":
+        code = "INVALID_PAYMENT_METHOD"
+        message = first_error["msg"]
     request_id = getattr(request.state, "request_id", None) or str(uuid4())
     return _error_response(
         status_code=422,
-        code="VALIDATION_ERROR",
-        message="Проверьте данные запроса",
+        code=code,
+        message=message,
         request_id=request_id,
         field=field,
     )

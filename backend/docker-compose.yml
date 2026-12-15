@@ -16,9 +16,62 @@ services:
       DB_PASSWORD: "${DB_APP_PASSWORD}"
       SESSION_TTL_SECONDS: "${SESSION_TTL_SECONDS}"
       CSRF_SECRET:
+      PASSPORT_FERNET_KEY: "${PASSPORT_FERNET_KEY}"
+      S3_ENDPOINT_URL: http://s3:8333
+      PAYMENT_PROVIDER_URL: "${PAYMENT_PROVIDER_URL}"
+      PAYMENT_PROVIDER_TIMEOUT_SECONDS: "${PAYMENT_PROVIDER_TIMEOUT_SECONDS:-3}"
+      S3_BUCKET: "${S3_BUCKET}"
+      S3_ACCESS_KEY_ID: "${S3_ACCESS_KEY_ID}"
+      S3_SECRET_ACCESS_KEY: "${S3_SECRET_ACCESS_KEY}"
     depends_on:
       db-setup:
         condition: service_completed_successfully
+      s3:
+        condition: service_started
+      payment-simulator:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os, urllib.request;
+          port = os.environ["UVICORN_PORT"];
+          urllib.request.urlopen(f"http://127.0.0.1:{port}/api/v1/health/ready", timeout=4).close()
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  payment-simulator:
+    build: *backend-build
+    ports:
+      - "${PAYMENT_BIND_HOST}:${PAYMENT_HOST_PORT}:${PAYMENT_UVICORN_PORT}"
+    command:
+      - python
+      - -m
+      - uvicorn
+      - backend.src.adapters.entrypoints.api.v1.payments.payment_simulator:app
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "${PAYMENT_UVICORN_PORT}"
+    environment:
+      PAYMENT_SIMULATOR_MODE: "${PAYMENT_SIMULATOR_MODE}"
+      PAYMENT_SIMULATOR_RESPONSE_DELAY_SECONDS: "${PAYMENT_SIMULATOR_RESPONSE_DELAY_SECONDS}"
+      PAYMENT_SIMULATOR_DB_PATH: /data/payments.sqlite3
+    volumes:
+      - payment-simulator-data:/data
+
+  s3:
+    image: chrislusf/seaweedfs:4.57
+    environment:
+      AWS_ACCESS_KEY_ID: "${S3_ACCESS_KEY_ID}"
+      AWS_SECRET_ACCESS_KEY: "${S3_SECRET_ACCESS_KEY}"
+      S3_BUCKET: "${S3_BUCKET}"
+    volumes:
+      - s3data:/data
 
   migrations:
     build: *backend-build
@@ -29,6 +82,7 @@ services:
       MIGRATION_DB_NAME: "${POSTGRES_DB}"
       MIGRATION_DB_USER: "${POSTGRES_USER}"
       MIGRATION_DB_PASSWORD: "${POSTGRES_PASSWORD}"
+      PASSPORT_FERNET_KEY: "${PASSPORT_FERNET_KEY}"
     depends_on:
       db:
         condition: service_healthy
@@ -76,3 +130,5 @@ services:
 
 volumes:
   pgdata:
+  s3data:
+  payment-simulator-data:
