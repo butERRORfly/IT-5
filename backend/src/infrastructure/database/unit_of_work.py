@@ -54,6 +54,9 @@ class SqlAlchemyUnitOfWork(UnitOfWorkABC):
     def set_actor_user_id(self, actor_user_id: UUID) -> None:
         self._active_session.execute(select(func.set_config("app.actor_user_id", str(actor_user_id), True)))
 
+    def set_rental_cancellation_reason(self, reason: str) -> None:
+        self._active_session.execute(select(func.set_config("app.rental_cancellation_reason", reason, True)))
+
     def commit(self) -> None:
         try:
             self._active_session.commit()

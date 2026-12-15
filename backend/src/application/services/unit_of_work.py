@@ -31,6 +31,9 @@ class UnitOfWorkABC(ABC):
     def set_actor_user_id(self, actor_user_id: UUID) -> None: ...
 
     @abstractmethod
+    def set_rental_cancellation_reason(self, reason: str) -> None: ...
+
+    @abstractmethod
     def commit(self) -> None: ...
 
     @abstractmethod

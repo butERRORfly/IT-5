@@ -1,4 +1,6 @@
+import logging
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -8,21 +10,28 @@ from backend.src.application.exceptions.rental_request import (
     CarNotFound,
     ClientApprovalRequired,
     InvalidRentalPrice,
+    InvalidRentalState,
+    RentalAlreadySigned,
     RentalContractUnavailable,
     RentalNotFound,
     RentalRequestNotApproved,
     RentalRequestNotFound,
+    ReservationConflict,
 )
+from backend.src.application.exceptions.upload import UploadNotFound
 from backend.src.application.ports.object_storage_repository import ObjectStorageABC
-from backend.src.application.services.file_storage import PDF_MEDIA_TYPE, upload_content_type
+from backend.src.application.services.file_storage import PDF_MEDIA_TYPE, prepare_upload, upload_content_type
 from backend.src.application.services.get_current_user import CurrentUserContext
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
+from backend.src.domain.car import Car, CarStatus
 from backend.src.domain.files import UploadPurpose
 from backend.src.domain.rental import Rental, RentalContractDetails, RentalStatus, billable_days
 from backend.src.domain.rental_request import RentalRequestStatus
 from backend.src.infrastructure.constants.constants import MAX_DOCUMENT_BYTES
 from backend.src.infrastructure.utils.pdf import render_pdf
 from backend.src.infrastructure.utils.rental_contract_pdf import rental_contract_template
+
+logger = logging.getLogger(__name__)
 
 _MAX_PRICE = Decimal("9999999999.99")
 _CENT = Decimal("0.01")
@@ -78,6 +87,110 @@ class RentalService:
         with self._uow as uow:
             return self._get_accessible_rental(uow, current, rental_id)
 
+    def sign(
+        self,
+        current: CurrentUserContext,
+        rental_id: UUID,
+        upload_id: UUID,
+        get_storage: Callable[[], ObjectStorageABC],
+    ) -> Rental:
+        client_id = self._require_client_id(current)
+        with self._uow as uow:
+            original = self._get_rental(uow, rental_id, client_id)
+            self._ensure_signable(original)
+
+        storage = get_storage()
+        prepared = prepare_upload(
+            upload_id, current.user.id, UploadPurpose.SIGNED_CONTRACT, storage=storage,
+        )
+
+        linking = False
+        try:
+            with self._uow as uow:
+                car = uow.fleet.get_car(original.car_id, for_update=True)
+                rental = self._get_rental(uow, rental_id, client_id, for_update=True)
+                self._ensure_signable(rental)
+                if rental != original:
+                    raise InvalidRentalState()
+                if prepared.expires_at <= datetime.now(UTC):
+                    raise UploadNotFound()
+
+                reason = self._reservation_conflict(uow, rental, car)
+                now = datetime.now(UTC)
+                if prepared.expires_at <= now:
+                    raise UploadNotFound()
+
+                uow.set_actor_user_id(current.user.id)
+                if reason is None:
+                    uow.rentals.mark_reserved(rental.id, now, prepared.key)
+                    linking = True
+                else:
+                    uow.set_rental_cancellation_reason(reason)
+                    uow.rentals.mark_cancelled(rental.id)
+                uow.commit()
+        except Exception:
+            if not linking or self._prepared_file_is_unlinked(rental_id, prepared.key):
+                self._discard_prepared_file(storage, rental_id, prepared.key)
+            raise
+
+        if reason is not None:
+            self._discard_prepared_file(storage, rental_id, prepared.key)
+            raise ReservationConflict()
+        return replace(rental, status=RentalStatus.RESERVED, signed_at=now)
+
+    def cancel(self, current: CurrentUserContext, rental_id: UUID, reason: str) -> Rental:
+        client_id = self._require_client_id(current)
+        with self._uow as uow:
+            original = self._get_rental(uow, rental_id, client_id)
+            uow.fleet.get_car(original.car_id, for_update=True)
+            rental = self._get_rental(uow, rental_id, client_id, for_update=True)
+            if rental.status is RentalStatus.CANCELLED:
+                return rental
+            if rental.car_id != original.car_id or rental.status not in (
+                RentalStatus.DRAFT, RentalStatus.RESERVED,
+            ):
+                raise InvalidRentalState()
+
+            uow.set_actor_user_id(current.user.id)
+            uow.set_rental_cancellation_reason(reason)
+            uow.rentals.mark_cancelled(rental.id)
+            uow.commit()
+            return replace(rental, status=RentalStatus.CANCELLED)
+
+    @staticmethod
+    def _ensure_signable(rental: Rental) -> None:
+        if rental.signed_at is not None:
+            raise RentalAlreadySigned()
+        if rental.status is not RentalStatus.DRAFT:
+            raise InvalidRentalState()
+
+    @staticmethod
+    def _reservation_conflict(uow: UnitOfWorkABC, rental: Rental, car: Car | None) -> str | None:
+        if car is None or car.status is not CarStatus.AVAILABLE:
+            return "Автомобиль недоступен для выдачи"
+        if car.current_location_id != rental.pickup_location_id:
+            return "Автомобиль не находится в согласованном пункте выдачи"
+        if uow.rentals.has_overlap(
+            rental.car_id, rental.start_date, rental.end_date, exclude_id=rental.id,
+        ):
+            return "Автомобиль уже забронирован на пересекающийся период"
+        return None
+
+    def _prepared_file_is_unlinked(self, rental_id: UUID, key: str) -> bool:
+        try:
+            with self._uow as uow:
+                return uow.rentals.get_contract_file_key(rental_id, for_update=True) != key
+        except Exception:
+            logger.warning("Не удалось проверить сохранение подписанного файла договора %s", rental_id)
+            return False
+
+    @staticmethod
+    def _discard_prepared_file(storage: ObjectStorageABC, rental_id: UUID, key: str) -> None:
+        try:
+            storage.delete(key)
+        except ObjectStorageUnavailable:
+            logger.warning("Не удалось удалить непривязанный файл договора %s", rental_id)
+
     def download_contract(
         self,
         current: CurrentUserContext,
@@ -110,17 +223,23 @@ class RentalService:
             raise RentalContractUnavailable()
         return rental.contract_number, content
 
-    @staticmethod
     def _get_accessible_rental(
-        uow: UnitOfWorkABC, current: CurrentUserContext, rental_id: UUID,
+        self, uow: UnitOfWorkABC, current: CurrentUserContext, rental_id: UUID,
     ) -> Rental:
-        client_id = None
-        if "admin" not in current.roles:
-            client_id = current.client_id
-            if client_id is None:
-                raise ClientApprovalRequired()
+        client_id = None if "admin" in current.roles else self._require_client_id(current)
+        return self._get_rental(uow, rental_id, client_id)
 
-        rental = uow.rentals.get_by_id(rental_id, client_id=client_id)
+    @staticmethod
+    def _require_client_id(current: CurrentUserContext) -> UUID:
+        if current.client_id is None:
+            raise ClientApprovalRequired()
+        return current.client_id
+
+    @staticmethod
+    def _get_rental(
+        uow: UnitOfWorkABC, rental_id: UUID, client_id: UUID | None, *, for_update: bool = False,
+    ) -> Rental:
+        rental = uow.rentals.get_by_id(rental_id, client_id=client_id, for_update=for_update)
         if rental is None:
             raise RentalNotFound()
         return rental

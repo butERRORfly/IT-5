@@ -16,7 +16,6 @@ from backend.src.domain.registration_request import RegistrationRequest as Domai
 from backend.src.domain.rental import Rental as RentalEntity
 from backend.src.domain.rental import RentalContractDetails, RentalStatus
 from backend.src.domain.rental_request import RentalRequest, RentalRequestStatus
-from backend.src.infrastructure.database.models.car import Car as CarModel
 from backend.src.infrastructure.database.models.client import Client
 from backend.src.infrastructure.database.models.location import Location
 from backend.src.infrastructure.database.models.rental import Rental
@@ -25,14 +24,17 @@ from backend.src.infrastructure.database.models.rental_request import (
 )
 from backend.src.infrastructure.database.statements.rental_request import (
     approved_client_id_statement,
+    cancel_rental_statement,
     car_daily_rate_statement,
     owned_rental_request_statement,
     rental_by_id_statement,
     rental_by_request_id_statement,
+    rental_car_statement,
     rental_contract_details_statement,
     rental_contract_file_key_statement,
     rental_exists_for_request_statement,
     rental_overlap_statement,
+    reserve_rental_statement,
 )
 
 
@@ -67,8 +69,8 @@ class PostgresFleetRepository(FleetRepositoryABC):
         statement = car_daily_rate_statement(car_id)
         return self._session.scalars(statement).one_or_none()
 
-    def get_car(self, car_id: UUID) -> Car | None:
-        statement = select(CarModel.status, CarModel.current_location_id).where(CarModel.id == car_id)
+    def get_car(self, car_id: UUID, *, for_update: bool = False) -> Car | None:
+        statement = rental_car_statement(car_id, for_update=for_update)
         car = self._session.execute(statement).one_or_none()
         if car is None:
             return None
@@ -106,8 +108,10 @@ class PostgresRentalRepository(RentalRepositoryABC):
         statement = rental_by_request_id_statement(request_id)
         return self._to_rental(self._session.scalars(statement).one_or_none())
 
-    def get_by_id(self, rental_id: UUID, *, client_id: UUID | None = None) -> RentalEntity | None:
-        statement = rental_by_id_statement(rental_id, client_id=client_id)
+    def get_by_id(
+        self, rental_id: UUID, *, client_id: UUID | None = None, for_update: bool = False,
+    ) -> RentalEntity | None:
+        statement = rental_by_id_statement(rental_id, client_id=client_id, for_update=for_update)
         return self._to_rental(self._session.scalars(statement).one_or_none())
 
     @staticmethod
@@ -140,12 +144,20 @@ class PostgresRentalRepository(RentalRepositoryABC):
         details = self._session.execute(statement).mappings().one_or_none()
         return RentalContractDetails(**details) if details is not None else None
 
-    def get_contract_file_key(self, rental_id: UUID) -> str | None:
-        statement = rental_contract_file_key_statement(rental_id)
+    def get_contract_file_key(self, rental_id: UUID, *, for_update: bool = False) -> str | None:
+        statement = rental_contract_file_key_statement(rental_id, for_update=for_update)
         return self._session.scalars(statement).one_or_none()
 
-    def has_overlap(self, car_id: UUID, start_at: datetime, end_at: datetime) -> bool:
-        statement = rental_overlap_statement(car_id, start_at, end_at)
+    def mark_reserved(self, rental_id: UUID, signed_at: datetime, file_key: str) -> None:
+        self._session.execute(reserve_rental_statement(rental_id, signed_at, file_key))
+
+    def mark_cancelled(self, rental_id: UUID) -> None:
+        self._session.execute(cancel_rental_statement(rental_id))
+
+    def has_overlap(
+        self, car_id: UUID, start_at: datetime, end_at: datetime, *, exclude_id: UUID | None = None,
+    ) -> bool:
+        statement = rental_overlap_statement(car_id, start_at, end_at, exclude_id=exclude_id)
         return self._session.execute(statement).scalar_one()
 
     def exists_for_request(self, request_id: UUID) -> bool:

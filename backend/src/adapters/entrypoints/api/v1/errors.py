@@ -25,14 +25,17 @@ from backend.src.application.exceptions.rental_request import (
     ClientApprovalRequired,
     InvalidRentalPeriod,
     InvalidRentalPrice,
+    InvalidRentalState,
     LocationNotFound,
     RentalAlreadyExists,
+    RentalAlreadySigned,
     RentalContractUnavailable,
     RentalNotFound,
     RentalRequestCannotBeCancelled,
     RentalRequestError,
     RentalRequestNotApproved,
     RentalRequestNotFound,
+    ReservationConflict,
 )
 from backend.src.application.exceptions.upload import (
     InvalidUploadFile,
@@ -125,6 +128,9 @@ _RENTAL_REQUEST_ERRORS: dict[type[RentalRequestError], tuple[int, str, str]] = {
     RentalContractUnavailable: (
         409, "RENTAL_CONTRACT_UNAVAILABLE", "Договор недоступен для скачивания",
     ),
+    InvalidRentalState: (409, "INVALID_RENTAL_STATE", "Операция недоступна для текущего состояния договора"),
+    RentalAlreadySigned: (409, "ALREADY_SIGNED", "Договор уже подписан"),
+    ReservationConflict: (409, "RESERVATION_CONFLICT", "Автомобиль недоступен на согласованных условиях"),
     RentalNotFound: (404, "RENTAL_NOT_FOUND", "Договор аренды не найден"),
     RentalRequestNotApproved: (
         409, "INVALID_RENTAL_STATE", "Договор можно создать только по одобренной заявке",

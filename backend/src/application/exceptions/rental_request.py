@@ -46,3 +46,15 @@ class RentalNotFound(RentalRequestError):
 
 class RentalContractUnavailable(RentalRequestError):
     pass
+
+
+class InvalidRentalState(RentalRequestError):
+    pass
+
+
+class RentalAlreadySigned(RentalRequestError):
+    pass
+
+
+class ReservationConflict(RentalRequestError):
+    pass
