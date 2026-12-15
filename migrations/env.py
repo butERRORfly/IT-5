@@ -10,6 +10,7 @@ from backend.src.infrastructure.database.models.base import Base
 from backend.src.infrastructure.database.models.car import Car
 from backend.src.infrastructure.database.models.client import Client
 from backend.src.infrastructure.database.models.location import Location
+from backend.src.infrastructure.database.models.payment import Payment
 from backend.src.infrastructure.database.models.registration_document import RegistrationDocument
 from backend.src.infrastructure.database.models.registration_request import RegistrationRequest
 from backend.src.infrastructure.database.models.rental import Rental

@@ -130,5 +130,9 @@ def reserve_rental_statement(rental_id: UUID, signed_at: datetime, file_key: str
     )
 
 
+def confirm_rental_statement(rental_id: UUID) -> Update:
+    return update(Rental).where(Rental.id == rental_id).values(status=RentalStatus.CONFIRMED.value)
+
+
 def cancel_rental_statement(rental_id: UUID) -> Update:
     return update(Rental).where(Rental.id == rental_id).values(status=RentalStatus.CANCELLED.value)

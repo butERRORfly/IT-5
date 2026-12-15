@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
+from backend.src.application.exceptions.payment import PaymentAlreadyConfirmed, PaymentPending
 from backend.src.application.exceptions.rental_request import (
     CarNotFound,
     ClientApprovalRequired,
@@ -25,6 +26,7 @@ from backend.src.application.services.get_current_user import CurrentUserContext
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.domain.car import Car, CarStatus
 from backend.src.domain.files import UploadPurpose
+from backend.src.domain.payment import PaymentStatus
 from backend.src.domain.rental import Rental, RentalContractDetails, RentalStatus, billable_days
 from backend.src.domain.rental_request import RentalRequestStatus
 from backend.src.infrastructure.constants.constants import MAX_DOCUMENT_BYTES, MAX_PRICE, CENT
@@ -144,10 +146,14 @@ class RentalService:
             rental = self._get_rental(uow, rental_id, client_id, for_update=True)
             if rental.status is RentalStatus.CANCELLED:
                 return rental
-            if rental.car_id != original.car_id or rental.status not in (
-                    RentalStatus.DRAFT, RentalStatus.RESERVED,
-            ):
+            if rental.car_id != original.car_id:
                 raise InvalidRentalState()
+            if uow.payments.get_latest_by_status(rental.id, PaymentStatus.CONFIRMED, for_update=True):
+                raise PaymentAlreadyConfirmed()
+            if rental.status not in (RentalStatus.DRAFT, RentalStatus.RESERVED):
+                raise InvalidRentalState()
+            if uow.payments.get_latest_by_status(rental.id, PaymentStatus.PENDING, for_update=True):
+                raise PaymentPending()
 
             uow.set_actor_user_id(current.user.id)
             uow.set_rental_cancellation_reason(reason)
