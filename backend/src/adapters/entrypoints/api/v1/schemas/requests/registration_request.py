@@ -1,11 +1,13 @@
 import re
 import unicodedata
+from typing import Literal
 
 import phonenumbers
 from fastapi import UploadFile
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_core import PydanticCustomError
 
+from backend.src.domain.registration_request import RegistrationRequestStatus
 from backend.src.infrastructure.constants.constants import DOCUMENT_NUMBER, PHONE_NUMBER, SPACE_TRANSLATION
 
 
@@ -13,8 +15,8 @@ class RegistrationRequestForm(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     full_name: str = Field(min_length=1, max_length=200)
-    passport_number: str = Field(min_length=1, max_length=30)
-    driver_license: str = Field(min_length=1, max_length=30)
+    passport_number: str = Field(pattern=DOCUMENT_NUMBER.pattern, min_length=10, max_length=10)
+    driver_license: str = Field(pattern=DOCUMENT_NUMBER.pattern, min_length=10, max_length=10)
     phone: str = Field(min_length=1, max_length=30)
     passport_document: UploadFile
     driver_license_document: UploadFile
@@ -32,16 +34,15 @@ class RegistrationRequestForm(BaseModel):
             )
         return " ".join(words)
 
-    @field_validator("passport_number", "driver_license")
+    @field_validator("passport_number", "driver_license", mode="before")
     @classmethod
-    def validate_document_number(cls, value: str) -> str:
-        match = DOCUMENT_NUMBER.fullmatch(value.translate(SPACE_TRANSLATION))
-        if match is None:
+    def validate_document_number(cls, value: object) -> str:
+        if not isinstance(value, str) or DOCUMENT_NUMBER.fullmatch(value) is None:
             raise PydanticCustomError(
                 "registration_invalid_document_number",
-                "Укажите 4 цифры серии и 6 цифр номера, например 1234 567890.",
+                "Укажите 10 цифр без пробелов, например 1234567890.",
             )
-        return f"{match[1]}{match[2]} {match[3]}"
+        return value
 
     @field_validator("phone")
     @classmethod
@@ -59,3 +60,10 @@ class RegistrationRequestForm(BaseModel):
             "registration_invalid_phone",
             "Введите телефон с кодом страны, например +7 900 123-45-67.",
         )
+
+
+class RegistrationDecisionSchema(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    status: Literal[RegistrationRequestStatus.APPROVED, RegistrationRequestStatus.REJECTED]
+    reason: str | None = Field(default=None, max_length=500)

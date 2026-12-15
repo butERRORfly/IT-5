@@ -7,11 +7,17 @@ from fastapi.responses import JSONResponse
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import ApiErrorSchema
 from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
 from backend.src.application.exceptions.registration_request import (
+    ClientDocumentAlreadyRegistered,
     DuplicateRegistrationDocuments,
+    InvalidRegistrationDecision,
     InvalidRegistrationDocument,
     InvalidRegistrationDocumentSet,
     RegistrationAlreadyApproved,
+    RegistrationDecisionConflict,
+    RegistrationDocumentAlreadyUsed,
+    RegistrationDocumentNotFound,
     RegistrationRequestError,
+    RegistrationRequestNotFound,
     RegistrationRequestPending,
 )
 from backend.src.application.exceptions.rental_request import (
@@ -43,14 +49,37 @@ class InvalidCsrfToken(AuthRequestError):
     pass
 
 
+class AdminRequired(AuthRequestError):
+    pass
+
+
 _AUTH_REQUEST_ERRORS: dict[type[AuthRequestError], tuple[int, str, str]] = {
     SessionRequired: (401, "AUTHENTICATION_REQUIRED", "Требуется активная сессия"),
     InvalidCsrfToken: (403, "INVALID_CSRF_TOKEN", "Некорректный CSRF-токен"),
+    AdminRequired: (403, "ADMIN_REQUIRED", "Требуется роль администратора"),
 }
 
 _REGISTRATION_REQUEST_ERRORS: dict[type[RegistrationRequestError], tuple[int, str, str]] = {
     RegistrationRequestPending: (409, "REGISTRATION_ALREADY_PENDING", "Заявка уже ожидает рассмотрения"),
-    RegistrationAlreadyApproved: (409, "CLIENT_ALREADY_EXISTS", "У вас уже есть одобренный профиль клиента"),
+    RegistrationAlreadyApproved: (409, "CLIENT_ALREADY_EXISTS", "У пользователя уже есть одобренный профиль клиента"),
+    RegistrationRequestNotFound: (404, "REGISTRATION_REQUEST_NOT_FOUND", "Анкета не найдена"),
+    RegistrationDocumentNotFound: (404, "REGISTRATION_DOCUMENT_NOT_FOUND", "Документ не найден"),
+    RegistrationDecisionConflict: (409, "REGISTRATION_ALREADY_REVIEWED", "По анкете уже принято решение"),
+    RegistrationDocumentAlreadyUsed: (
+        409,
+        "REGISTRATION_DOCUMENT_ALREADY_USED",
+        "Паспорт или водительское удостоверение уже указаны в другой анкете",
+    ),
+    ClientDocumentAlreadyRegistered: (
+        409,
+        "CLIENT_DOCUMENT_ALREADY_REGISTERED",
+        "Паспорт или водительское удостоверение уже привязаны к клиенту",
+    ),
+    InvalidRegistrationDecision: (
+        422,
+        "INVALID_REGISTRATION_DECISION",
+        "Укажите причину только для отказа, до 500 символов",
+    ),
     InvalidRegistrationDocument: (
         422,
         "INVALID_REGISTRATION_DOCUMENT",

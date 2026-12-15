@@ -45,3 +45,11 @@ class S3ObjectStorage(ObjectStorageABC):
             self._client.delete_object(Bucket=self._bucket, Key=key)
         except (BotoCoreError, ClientError) as exc:
             raise ObjectStorageUnavailable() from exc
+
+    def get(self, key: str) -> bytes:
+        try:
+            response = self._client.get_object(Bucket=self._bucket, Key=key)
+            with response["Body"] as body:
+                return body.read()
+        except (BotoCoreError, ClientError) as exc:
+            raise ObjectStorageUnavailable() from exc

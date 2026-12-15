@@ -1,20 +1,31 @@
 {% extends "base.html" %}
+{% from "includes/registration_status.html" import registration_status %}
 {% block title %}Профиль{% endblock %}
 
 {% block content %}
 <section>
     <h1 class="h3 mb-3">Профиль</h1>
     <p>Логин: <strong>{{ current_login }}</strong></p>
+    {% if is_admin %}
+    <p><a href="{{ url_for('registration_queue_page').path }}">Очередь анкет клиентов</a></p>
+    {% endif %}
     <form action="{{ url_for('logout').path }}" method="post" data-auth-form
           data-success-url="{{ url_for('login_page').path }}" data-csrf-token="{{ csrf_token }}">
         <p class="alert alert-danger" role="alert" data-form-error hidden></p>
         <button class="btn btn-outline-secondary" type="submit">Выйти</button>
     </form>
     <h2 class="h4 mt-4">Анкета клиента</h2>
+    {% if registration %}
+    <p><strong>{{ registration_status(registration.status) }}</strong></p>
+    {% if registration.status == 'rejected' %}
+    <p>Причина отказа: {{ registration.rejection_reason }}</p>
+    {% endif %}
+    {% endif %}
+    {% if not registration or registration.status == 'rejected' %}
     <form action="{{ url_for('submit_registration_request').path }}" method="post"
-          enctype="multipart/form-data" data-auth-form data-csrf-token="{{ csrf_token }}">
+          enctype="multipart/form-data" data-auth-form
+          data-success-url="{{ url_for('profile_page').path }}" data-csrf-token="{{ csrf_token }}">
         <p class="alert alert-danger" role="alert" data-form-error hidden></p>
-        <p class="alert alert-success" role="status" data-form-success hidden>Заявка отправлена на рассмотрение.</p>
 
         <div class="mb-3">
             <label class="form-label" for="full_name">ФИО</label>
@@ -24,15 +35,17 @@
         </div>
         <div class="mb-3">
             <label class="form-label" for="passport_number">Серия и номер паспорта</label>
-            <input class="form-control" id="passport_number" name="passport_number" maxlength="30" inputmode="numeric"
-                   placeholder="1234 567890" aria-describedby="passport-number-format" required>
-            <div class="form-text" id="passport-number-format">4 цифры серии и 6 цифр номера.</div>
+            <input class="form-control" id="passport_number" name="passport_number" inputmode="numeric"
+                   pattern="[0-9]{10}" maxlength="10" placeholder="1234567890"
+                   aria-describedby="passport-number-format" required>
+            <div class="form-text" id="passport-number-format">4 цифры серии и 6 цифр номера без пробелов.</div>
         </div>
         <div class="mb-3">
             <label class="form-label" for="driver_license">Серия и номер водительского удостоверения</label>
-            <input class="form-control" id="driver_license" name="driver_license" maxlength="30" inputmode="numeric"
-                   placeholder="12 34 567890" aria-describedby="driver-license-format" required>
-            <div class="form-text" id="driver-license-format">4 цифры серии и 6 цифр номера.</div>
+            <input class="form-control" id="driver_license" name="driver_license" inputmode="numeric"
+                   pattern="[0-9]{10}" maxlength="10" placeholder="1234567890"
+                   aria-describedby="driver-license-format" required>
+            <div class="form-text" id="driver-license-format">4 цифры серии и 6 цифр номера без пробелов.</div>
         </div>
         <div class="mb-3">
             <label class="form-label" for="phone">Телефон</label>
@@ -53,6 +66,7 @@
         </div>
         <button class="btn btn-primary" type="submit">Отправить на рассмотрение</button>
     </form>
+    {% endif %}
     <script src="{{ url_for('static', path='/auth.js').path }}?v=2" defer></script>
 </section>
 {% endblock %}

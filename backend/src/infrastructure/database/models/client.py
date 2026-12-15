@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import DateTime, ForeignKey, LargeBinary, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
+from backend.src.domain.registration_request import normalize_document_number
 from backend.src.infrastructure.database.models.base import Base
 from backend.src.infrastructure.database.types import EncryptedPassportNumber
 from backend.src.infrastructure.utils.passport_encryption import get_passport_cipher
@@ -28,7 +29,9 @@ class Client(Base):
         UniqueConstraint("passport_number_fingerprint", name="uq_clients_passport_number_fingerprint"),
     )
 
-    @validates("passport_number")
-    def _set_passport_number_fingerprint(self, key: str, passport_number: str) -> str:
-        self.passport_number_fingerprint = get_passport_cipher().fingerprint(passport_number)
-        return passport_number
+    @validates("passport_number", "driver_license")
+    def _normalize_document_number(self, key: str, value: str) -> str:
+        number = normalize_document_number(value)
+        if key == "passport_number":
+            self.passport_number_fingerprint = get_passport_cipher().fingerprint(number)
+        return number

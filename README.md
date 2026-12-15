@@ -63,6 +63,13 @@ docker compose --env-file backend/.env -f backend/docker-compose.yml \
   migrations alembic revision --autogenerate -m "ОПИСАНИЕ МИГРАЦИИ (пример: create access table)"
 ```
 
+Чтобы выдать роль админа созданному пользователю:
+```shell
+docker compose --env-file backend/.env -f backend/docker-compose.yml \
+  exec -T db sh -c 'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v "admin_login=$1"' \
+  sh USER_NAME < backend/grant-admin.sql
+```
+
 ## Исполнители
 
 | ФИО                       |

@@ -28,7 +28,6 @@ SELECT to_regclass('public.rental_requests') IS NOT NULL AS has_rental_requests
 \gset
 \if :has_rental_requests
 GRANT SELECT (id, user_id, registration_request_id) ON TABLE public.clients TO :"app_user";
-GRANT SELECT (id, user_id, status) ON TABLE public.registration_requests TO :"app_user";
 GRANT SELECT (id, status, current_location_id) ON TABLE public.cars TO :"app_user";
 GRANT SELECT (id) ON TABLE public.locations TO :"app_user";
 GRANT SELECT (id, request_id, car_id, status, start_date, end_date) ON TABLE public.rentals TO :"app_user";
@@ -36,5 +35,9 @@ GRANT SELECT, INSERT, UPDATE (status) ON TABLE public.rental_requests TO :"app_u
 \endif
 
 GRANT INSERT ON TABLE public.registration_requests, public.registration_documents TO :"app_user";
+GRANT SELECT ON TABLE public.registration_requests, public.registration_documents TO :"app_user";
+GRANT UPDATE (status, reviewed_at, reviewed_by_user_id, rejection_reason)
+    ON TABLE public.registration_requests TO :"app_user";
+GRANT INSERT ON TABLE public.clients, public.user_roles TO :"app_user";
 
 COMMIT;

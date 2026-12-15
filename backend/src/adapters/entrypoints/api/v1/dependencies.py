@@ -5,13 +5,14 @@ from uuid import UUID
 from fastapi import Depends, Request
 
 from backend.src.adapters.entrypoints.api.v1.auth.csrf import require_csrf
-from backend.src.adapters.entrypoints.api.v1.errors import SessionRequired
+from backend.src.adapters.entrypoints.api.v1.errors import AdminRequired, SessionRequired
 from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
 from backend.src.application.ports.object_storage_repository import ObjectStorageABC
 from backend.src.application.services.get_current_user import GetCurrentUser
 from backend.src.application.services.login_user import LoginUser
 from backend.src.application.services.logout_user import LogoutUser
 from backend.src.application.services.register_user import RegisterUser
+from backend.src.application.services.registration_review import RegistrationReviewService
 from backend.src.application.services.rental_request import RentalRequestService
 from backend.src.application.services.submit_registration_request import SubmitRegistrationRequest
 from backend.src.core.config import settings
@@ -57,6 +58,23 @@ def get_required_session(request: Request) -> tuple[User, UUID]:
     if current is None:
         raise SessionRequired()
     return current
+
+
+def has_admin_role(user_id: UUID) -> bool:
+    with SqlAlchemyUnitOfWork(session_factory) as uow:
+        return "admin" in uow.users.get_role_codes(user_id)
+
+
+def get_admin_session(
+        session: Annotated[tuple[User, UUID], Depends(get_required_session)],
+) -> tuple[User, UUID]:
+    if not has_admin_role(session[0].id):
+        raise AdminRequired()
+    return session
+
+
+def get_registration_review_service() -> RegistrationReviewService:
+    return RegistrationReviewService(SqlAlchemyUnitOfWork(session_factory))
 
 
 def get_rental_request_service() -> RentalRequestService:

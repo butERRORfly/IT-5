@@ -1,5 +1,5 @@
 from datetime import datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,15 +11,19 @@ from backend.src.application.ports.rental_request_repository import (
     RentalRequestRepositoryABC,
 )
 from backend.src.domain.car import Car, CarStatus
-from backend.src.domain.rental import RentalStatus
+from backend.src.domain.registration_request import RegistrationRequest as DomainRegistrationRequest
 from backend.src.domain.rental_request import RentalRequest, RentalRequestStatus
 from backend.src.infrastructure.database.models.car import Car as CarModel
 from backend.src.infrastructure.database.models.client import Client
 from backend.src.infrastructure.database.models.location import Location
-from backend.src.infrastructure.database.models.registration_request import RegistrationRequest
-from backend.src.infrastructure.database.models.rental import Rental
 from backend.src.infrastructure.database.models.rental_request import (
     RentalRequest as RentalRequestModel,
+)
+from backend.src.infrastructure.database.statements.rental_request import (
+    approved_client_id_statement,
+    owned_rental_request_statement,
+    rental_exists_for_request_statement,
+    rental_overlap_statement,
 )
 
 
@@ -28,16 +32,22 @@ class PostgresClientRepository(ClientRepositoryABC):
         self._session = session
 
     def get_approved_id(self, user_id: UUID) -> UUID | None:
-        statement = (
-            select(Client.id)
-            .join(RegistrationRequest, RegistrationRequest.id == Client.registration_request_id)
-            .where(
-                Client.user_id == user_id,
-                RegistrationRequest.user_id == user_id,
-                RegistrationRequest.status == "approved",
+        statement = approved_client_id_statement(user_id)
+        return self._session.scalars(statement).one_or_none()
+
+    def add_from_registration(self, registration: DomainRegistrationRequest, created_at: datetime) -> None:
+        self._session.add(
+            Client(
+                id=uuid4(),
+                user_id=registration.user_id,
+                registration_request_id=registration.id,
+                full_name=registration.full_name,
+                passport_number=registration.passport_number,
+                driver_license=registration.driver_license,
+                phone=registration.phone,
+                created_at=created_at,
             )
         )
-        return self._session.scalars(statement).one_or_none()
 
 
 class PostgresFleetRepository(FleetRepositoryABC):
@@ -61,17 +71,12 @@ class PostgresRentalRepository(RentalRepositoryABC):
         self._session = session
 
     def has_overlap(self, car_id: UUID, start_at: datetime, end_at: datetime) -> bool:
-        matching = select(Rental.id).where(
-            Rental.car_id == car_id,
-            Rental.start_date < end_at,
-            Rental.end_date > start_at,
-            Rental.status.in_((RentalStatus.RESERVED, RentalStatus.CONFIRMED, RentalStatus.ACTIVE)),
-        )
-        return self._session.execute(select(matching.exists())).scalar_one()
+        statement = rental_overlap_statement(car_id, start_at, end_at)
+        return self._session.execute(statement).scalar_one()
 
     def exists_for_request(self, request_id: UUID) -> bool:
-        matching = select(Rental.id).where(Rental.request_id == request_id)
-        return self._session.execute(select(matching.exists())).scalar_one()
+        statement = rental_exists_for_request_statement(request_id)
+        return self._session.execute(statement).scalar_one()
 
 
 class PostgresRentalRequestRepository(RentalRequestRepositoryABC):
@@ -98,12 +103,7 @@ class PostgresRentalRequestRepository(RentalRequestRepositoryABC):
     def get_owned(
         self, request_id: UUID, client_id: UUID, *, for_update: bool = False
     ) -> RentalRequest | None:
-        statement = select(RentalRequestModel).where(
-            RentalRequestModel.id == request_id,
-            RentalRequestModel.client_id == client_id,
-        )
-        if for_update:
-            statement = statement.with_for_update()
+        statement = owned_rental_request_statement(request_id, client_id, for_update=for_update)
         rental_request = self._session.scalars(statement).one_or_none()
         if rental_request is None:
             return None

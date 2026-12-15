@@ -8,6 +8,7 @@ from backend.src.application.exceptions.registration_request import (
     DuplicateRegistrationDocuments,
     InvalidRegistrationDocumentSet,
     RegistrationAlreadyApproved,
+    RegistrationDocumentAlreadyUsed,
     RegistrationRequestPending,
 )
 from backend.src.application.ports.object_storage_repository import ObjectStorageABC
@@ -50,7 +51,7 @@ class SubmitRegistrationRequest:
             raise DuplicateRegistrationDocuments()
 
         with self._uow as uow:
-            self._ensure_can_submit(uow, user_id)
+            self._ensure_can_submit(uow, user_id, passport_number, driver_license)
 
         request_id = uuid4()
         keys: list[str] = []
@@ -82,7 +83,7 @@ class SubmitRegistrationRequest:
                 documents=tuple(documents),
             )
             with self._uow as uow:
-                self._ensure_can_submit(uow, user_id)
+                self._ensure_can_submit(uow, user_id, passport_number, driver_license, lock_documents=True)
                 uow.registration_requests.add(registration_request)
                 commit_started = True
                 uow.commit()
@@ -94,11 +95,22 @@ class SubmitRegistrationRequest:
         return registration_request
 
     @staticmethod
-    def _ensure_can_submit(uow: UnitOfWorkABC, user_id: UUID) -> None:
+    def _ensure_can_submit(
+            uow: UnitOfWorkABC,
+            user_id: UUID,
+            passport_number: str,
+            driver_license: str,
+            *,
+            lock_documents: bool = False,
+    ) -> None:
         if uow.registration_requests.has_pending(user_id):
             raise RegistrationRequestPending()
         if uow.clients.get_approved_id(user_id) is not None:
             raise RegistrationAlreadyApproved()
+        if uow.registration_requests.has_documents_from_another_user(
+                user_id, passport_number, driver_license, lock=lock_documents,
+        ):
+            raise RegistrationDocumentAlreadyUsed()
 
     def _is_unpersisted(self, request_id: UUID) -> bool:
         try:

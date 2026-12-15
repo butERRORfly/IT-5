@@ -8,8 +8,11 @@ from backend.src.adapters.entrypoints.api.v1.auth.csrf import csrf_token_for
 from backend.src.adapters.entrypoints.api.v1.dependencies import (
     get_current_session_or_none,
     get_current_user_or_none,
+    get_registration_review_service,
+    has_admin_role,
 )
 from backend.src.adapters.entrypoints.api.v1.templates import render_page
+from backend.src.application.services.registration_review import RegistrationReviewService
 from backend.src.domain.user import User
 
 router = APIRouter(include_in_schema=False)
@@ -44,6 +47,7 @@ def registration_page(
 def profile_page(
         request: Request,
         current_session: Annotated[tuple[User, UUID] | None, Depends(get_current_session_or_none)],
+        service: Annotated[RegistrationReviewService, Depends(get_registration_review_service)],
 ) -> Response:
     if current_session is None:
         return RedirectResponse(request.url_for("login_page").path, status_code=303)
@@ -53,4 +57,6 @@ def profile_page(
         "users/profile.html",
         current_user,
         csrf_token=csrf_token_for(session_id),
+        registration=service.latest_for_user(current_user.id),
+        is_admin=has_admin_role(current_user.id),
     )

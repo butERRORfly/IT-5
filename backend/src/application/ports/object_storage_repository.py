@@ -7,3 +7,6 @@ class ObjectStorageABC(ABC):
 
     @abstractmethod
     def delete(self, key: str) -> None: ...
+
+    @abstractmethod
+    def get(self, key: str) -> bytes: ...
