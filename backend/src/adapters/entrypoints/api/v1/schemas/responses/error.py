@@ -30,3 +30,4 @@ UPLOAD_NOT_FOUND_RESPONSE = _describe_error("Загрузка не найден�
 REGISTRATION_REQUEST_NOT_FOUND_RESPONSE = _describe_error("Анкета не найдена")
 REGISTRATION_DOCUMENT_NOT_FOUND_RESPONSE = _describe_error("Документ не найден")
 REGISTRATION_DECISION_CONFLICT_RESPONSE = _describe_error("Решение уже принято или найден дубликат профиля")
+RENTAL_CONTRACT_UNAVAILABLE_RESPONSE = _describe_error("Договор недоступен для скачивания")

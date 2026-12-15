@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
@@ -44,3 +44,19 @@ def billable_days(start_date: datetime, end_date: datetime) -> int:
     duration = end_date.astimezone(UTC) - start_date.astimezone(UTC)
     days, remainder = divmod(duration, timedelta(days=1))
     return max(1, days + bool(remainder))
+
+
+@dataclass(frozen=True)
+class RentalContractDetails:
+    full_name: str = field(repr=False)
+    passport_number: str = field(repr=False)
+    driver_license: str = field(repr=False)
+    phone: str = field(repr=False)
+    brand: str
+    model: str
+    vin: str
+    license_plate: str
+    pickup_name: str
+    pickup_address: str
+    return_name: str
+    return_address: str

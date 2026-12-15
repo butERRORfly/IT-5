@@ -4,7 +4,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from backend.src.domain.car import Car
-from backend.src.domain.rental import Rental
+from backend.src.domain.rental import Rental, RentalContractDetails
 from backend.src.domain.registration_request import RegistrationRequest
 from backend.src.domain.rental_request import RentalRequest
 
@@ -37,6 +37,12 @@ class RentalRepositoryABC(ABC):
 
     @abstractmethod
     def get_by_id(self, rental_id: UUID, *, client_id: UUID | None = None) -> Rental | None: ...
+
+    @abstractmethod
+    def get_contract_details(self, rental_id: UUID) -> RentalContractDetails | None: ...
+
+    @abstractmethod
+    def get_contract_file_key(self, rental_id: UUID) -> str | None: ...
 
     @abstractmethod
     def has_overlap(self, car_id: UUID, start_at: datetime, end_at: datetime) -> bool: ...

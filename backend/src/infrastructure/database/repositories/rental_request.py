@@ -14,7 +14,7 @@ from backend.src.application.ports.rental_request_repository import (
 from backend.src.domain.car import Car, CarStatus
 from backend.src.domain.registration_request import RegistrationRequest as DomainRegistrationRequest
 from backend.src.domain.rental import Rental as RentalEntity
-from backend.src.domain.rental import RentalStatus
+from backend.src.domain.rental import RentalContractDetails, RentalStatus
 from backend.src.domain.rental_request import RentalRequest, RentalRequestStatus
 from backend.src.infrastructure.database.models.car import Car as CarModel
 from backend.src.infrastructure.database.models.client import Client
@@ -29,6 +29,8 @@ from backend.src.infrastructure.database.statements.rental_request import (
     owned_rental_request_statement,
     rental_by_id_statement,
     rental_by_request_id_statement,
+    rental_contract_details_statement,
+    rental_contract_file_key_statement,
     rental_exists_for_request_statement,
     rental_overlap_statement,
 )
@@ -132,6 +134,15 @@ class PostgresRentalRepository(RentalRepositoryABC):
             actual_return_location_id=rental.actual_return_location_id,
             closed_at=rental.closed_at,
         )
+
+    def get_contract_details(self, rental_id: UUID) -> RentalContractDetails | None:
+        statement = rental_contract_details_statement(rental_id)
+        details = self._session.execute(statement).mappings().one_or_none()
+        return RentalContractDetails(**details) if details is not None else None
+
+    def get_contract_file_key(self, rental_id: UUID) -> str | None:
+        statement = rental_contract_file_key_statement(rental_id)
+        return self._session.scalars(statement).one_or_none()
 
     def has_overlap(self, car_id: UUID, start_at: datetime, end_at: datetime) -> bool:
         statement = rental_overlap_statement(car_id, start_at, end_at)

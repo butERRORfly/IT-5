@@ -42,3 +42,7 @@ class InvalidRentalPrice(RentalRequestError):
 
 class RentalNotFound(RentalRequestError):
     pass
+
+
+class RentalContractUnavailable(RentalRequestError):
+    pass
