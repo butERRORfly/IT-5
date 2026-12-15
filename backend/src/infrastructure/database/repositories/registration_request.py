@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import RowMapping, func, select
+from sqlalchemy import RowMapping
 from sqlalchemy.orm import Session
 
 from backend.src.application.ports.registration_request_repository import RegistrationRequestRepositoryABC
@@ -135,7 +135,6 @@ class PostgresRegistrationRequestRepository(RegistrationRequestRepositoryABC):
             reviewed_at: datetime,
             reason: str | None,
     ) -> bool:
-        self._session.execute(select(func.set_config("app.actor_user_id", str(reviewer_id), True)))
         statement = review_pending_registration_request_statement(request_id, status, reviewer_id, reviewed_at, reason)
         return self._session.execute(statement).scalar_one_or_none() is not None
 

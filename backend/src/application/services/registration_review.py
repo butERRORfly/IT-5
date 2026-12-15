@@ -61,6 +61,7 @@ class RegistrationReviewService:
             raise InvalidRegistrationDecision()
 
         with self._uow as uow:
+            uow.set_actor_user_id(reviewer_id)
             reviewed_at = datetime.now(UTC)
             changed = uow.registration_requests.review_pending(request_id, status, reviewer_id, reviewed_at, reason)
             state = uow.registration_requests.get_state(request_id)

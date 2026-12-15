@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from uuid import UUID
 
 from backend.src.application.ports.registration_request_repository import RegistrationRequestRepositoryABC
 from backend.src.application.ports.rental_request_repository import (
@@ -25,6 +26,9 @@ class UnitOfWorkABC(ABC):
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
         self.rollback()
+
+    @abstractmethod
+    def set_actor_user_id(self, actor_user_id: UUID) -> None: ...
 
     @abstractmethod
     def commit(self) -> None: ...

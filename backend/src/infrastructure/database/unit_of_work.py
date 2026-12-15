@@ -1,3 +1,6 @@
+from uuid import UUID
+
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -47,6 +50,9 @@ class SqlAlchemyUnitOfWork(UnitOfWorkABC):
             if self._session is not None:
                 self._session.close()
                 self._session = None
+
+    def set_actor_user_id(self, actor_user_id: UUID) -> None:
+        self._active_session.execute(select(func.set_config("app.actor_user_id", str(actor_user_id), True)))
 
     def commit(self) -> None:
         try:
