@@ -31,14 +31,7 @@ services:
       payment-simulator:
         condition: service_started
     healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - >-
-          import os, urllib.request;
-          port = os.environ["UVICORN_PORT"];
-          urllib.request.urlopen(f"http://127.0.0.1:{port}/api/v1/health/ready", timeout=4).close()
+      test: [ "CMD", "python", "-c", 'import os, urllib.request; port = os.environ["UVICORN_PORT"]; urllib.request.urlopen(f"http://127.0.0.1:{port}/api/v1/health/ready", timeout=4).close()' ]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -48,15 +41,7 @@ services:
     build: *backend-build
     ports:
       - "${PAYMENT_BIND_HOST}:${PAYMENT_HOST_PORT}:${PAYMENT_UVICORN_PORT}"
-    command:
-      - python
-      - -m
-      - uvicorn
-      - backend.src.adapters.entrypoints.api.v1.payments.payment_simulator:app
-      - --host
-      - "0.0.0.0"
-      - --port
-      - "${PAYMENT_UVICORN_PORT}"
+    command: [ "python", "-m", "uvicorn", "backend.src.adapters.entrypoints.api.v1.payments.payment_simulator:app", "--host", "0.0.0.0", "--port", "${PAYMENT_UVICORN_PORT}" ]
     environment:
       PAYMENT_SIMULATOR_MODE: "${PAYMENT_SIMULATOR_MODE}"
       PAYMENT_SIMULATOR_RESPONSE_DELAY_SECONDS: "${PAYMENT_SIMULATOR_RESPONSE_DELAY_SECONDS}"
