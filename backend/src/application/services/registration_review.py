@@ -37,6 +37,22 @@ class RegistrationReviewService:
         with self._uow as uow:
             return self._get_request(uow, request_id)
 
+    def list_owned(
+            self, user_id: UUID, page: int, page_size: int,
+    ) -> tuple[list[RegistrationRequestState], int]:
+        offset = (page - 1) * page_size
+        with self._uow as uow:
+            total = uow.registration_requests.count_owned(user_id)
+            items = uow.registration_requests.list_owned(user_id, page_size, offset) if offset < total else []
+            return items, total
+
+    def get_owned(self, request_id: UUID, user_id: UUID) -> RegistrationRequest:
+        with self._uow as uow:
+            registration = uow.registration_requests.get_owned(request_id, user_id)
+        if registration is None:
+            raise RegistrationRequestNotFound()
+        return registration
+
     def list_owned_documents(self, request_id: UUID, user_id: UUID) -> list[RegistrationDocument]:
         with self._uow as uow:
             return uow.registration_requests.list_owned_documents(request_id, user_id)

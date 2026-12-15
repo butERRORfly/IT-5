@@ -9,7 +9,7 @@ from backend.src.adapters.entrypoints.api.v1.errors import AdminRequired, Sessio
 from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
 from backend.src.application.ports.object_storage_repository import ObjectStorageABC
 from backend.src.application.services.create_upload import CreateUpload
-from backend.src.application.services.get_current_user import GetCurrentUser
+from backend.src.application.services.get_current_user import CurrentUserContext, GetCurrentUser
 from backend.src.application.services.login_user import LoginUser
 from backend.src.application.services.logout_user import LogoutUser
 from backend.src.application.services.register_user import RegisterUser
@@ -56,6 +56,14 @@ def get_current_session_or_none(request: Request) -> tuple[User, UUID] | None:
 
 def get_required_session(request: Request) -> tuple[User, UUID]:
     current = get_current_session_or_none(request)
+    if current is None:
+        raise SessionRequired()
+    return current
+
+
+def get_required_user_context(request: Request) -> CurrentUserContext:
+    service = GetCurrentUser(SqlAlchemyUnitOfWork(session_factory))
+    current = service.execute_with_context(request.cookies.get(SESSION_COOKIE_NAME))
     if current is None:
         raise SessionRequired()
     return current

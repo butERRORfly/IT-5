@@ -1,11 +1,16 @@
 from fastapi import APIRouter
 from backend.src.adapters.entrypoints.api.v1.files import uploads
-from backend.src.adapters.entrypoints.api.v1.registration_requests import admin, admin_pages, registration_requests
+from backend.src.adapters.entrypoints.api.v1.registration_requests import (
+    admin,
+    admin_pages,
+    owner_pages,
+    registration_requests,
+)
 from backend.src.adapters.entrypoints.api.v1.rental_requests import rental_requests
 
 from backend.src.adapters.entrypoints.api.v1.index import index
 from backend.src.adapters.entrypoints.api.v1.health import health
-from backend.src.adapters.entrypoints.api.v1.auth import auth_pages, login, logout, register
+from backend.src.adapters.entrypoints.api.v1.auth import auth_pages, login, logout, me, register
 
 api_router = APIRouter()
 
@@ -15,6 +20,7 @@ api_router.include_router(health.router, tags=["Здоровье и готовн
 api_router.include_router(register.router, tags=["Регистрация"])
 api_router.include_router(login.router, tags=["Авторизация"])
 api_router.include_router(logout.router, tags=["Авторизация"])
+api_router.include_router(me.router, tags=["Авторизация"])
 api_router.include_router(uploads.router, tags=["Загрузка документов"])
 api_router.include_router(registration_requests.router, tags=["Анкеты на регистрацию клиента"])
 api_router.include_router(admin.router, tags=["Рассмотрение анкет"])
@@ -23,3 +29,4 @@ api_router.include_router(rental_requests.router, tags=["Заявки на ар�
 # Pages.
 api_router.include_router(auth_pages.router)
 api_router.include_router(admin_pages.router)
+api_router.include_router(owner_pages.router)

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "includes/registration_status.html" import registration_status %}
+{% from "includes/registration_downloads.html" import registration_downloads with context %}
+{% block title %}Анкета клиента{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('registration_history_page').path }}">К истории анкет</a>
+<h1 class="h3 mt-3">Анкета клиента</h1>
+
+<dl>
+    <dt>Статус</dt>
+    <dd>{{ registration_status(registration.status) }}</dd>
+    <dt>Дата подачи</dt>
+    <dd><time datetime="{{ registration.submitted_at.isoformat() }}">{{ registration.submitted_at.strftime('%d.%m.%Y %H:%M %Z') }}</time></dd>
+    {% if registration.reviewed_at %}
+    <dt>Дата решения</dt>
+    <dd><time datetime="{{ registration.reviewed_at.isoformat() }}">{{ registration.reviewed_at.strftime('%d.%m.%Y %H:%M %Z') }}</time></dd>
+    {% endif %}
+    {% if registration.rejection_reason %}
+    <dt>Причина отказа</dt>
+    <dd>{{ registration.rejection_reason }}</dd>
+    {% endif %}
+    <dt>ФИО</dt>
+    <dd>{{ registration.full_name }}</dd>
+    <dt>Паспорт</dt>
+    <dd>{{ registration.passport_number }}</dd>
+    <dt>Водительское удостоверение</dt>
+    <dd>{{ registration.driver_license }}</dd>
+    <dt>Телефон</dt>
+    <dd>{{ registration.phone }}</dd>
+</dl>
+{{ registration_downloads(registration.id, registration.documents) }}
+{% endblock %}

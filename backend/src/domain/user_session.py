@@ -14,5 +14,12 @@ class UserSession:
     revoked_at: datetime | None = None
 
 
+@dataclass(frozen=True)
+class ActiveUserSession:
+    id: UUID
+    user_id: UUID
+    expires_at: datetime
+
+
 def hash_session_token(token: str) -> bytes:
     return sha256(token.encode("utf-8")).digest()

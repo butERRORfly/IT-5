@@ -20,8 +20,11 @@ from backend.src.infrastructure.database.models.registration_request import (
     RegistrationRequest as RegistrationRequestModel,
 )
 from backend.src.infrastructure.database.statements.registration_request import (
+    count_owned_registration_requests_statement,
     latest_registration_request_statement,
+    list_owned_registration_requests_statement,
     list_registration_requests_statement,
+    owned_registration_request_statement,
     pending_registration_exists_statement,
     registration_document_lock_statement,
     registration_document_statement,
@@ -96,22 +99,20 @@ class PostgresRegistrationRequestRepository(RegistrationRequestRepositoryABC):
 
     def get(self, request_id: UUID) -> RegistrationRequest | None:
         candidate = self._session.get(RegistrationRequestModel, request_id)
-        if candidate is None:
-            return None
-        return RegistrationRequest(
-            id=candidate.id,
-            user_id=candidate.user_id,
-            full_name=candidate.full_name,
-            passport_number=candidate.passport_number,
-            driver_license=candidate.driver_license,
-            phone=candidate.phone,
-            status=RegistrationRequestStatus(candidate.status),
-            submitted_at=candidate.submitted_at,
-            documents=tuple(self._to_document(document) for document in candidate.documents),
-            reviewed_at=candidate.reviewed_at,
-            reviewed_by_user_id=candidate.reviewed_by_user_id,
-            rejection_reason=candidate.rejection_reason,
-        )
+        return self._to_registration(candidate) if candidate is not None else None
+
+    def get_owned(self, request_id: UUID, user_id: UUID) -> RegistrationRequest | None:
+        statement = owned_registration_request_statement(request_id, user_id)
+        candidate = self._session.scalars(statement).one_or_none()
+        return self._to_registration(candidate) if candidate is not None else None
+
+    def list_owned(self, user_id: UUID, limit: int, offset: int) -> list[RegistrationRequestState]:
+        statement = list_owned_registration_requests_statement(user_id, limit, offset)
+        return [self._to_state(row) for row in self._session.execute(statement).mappings()]
+
+    def count_owned(self, user_id: UUID) -> int:
+        statement = count_owned_registration_requests_statement(user_id)
+        return self._session.scalars(statement).one()
 
     def get_state(self, request_id: UUID) -> RegistrationRequestState | None:
         statement = registration_request_state_statement(request_id)
@@ -163,4 +164,20 @@ class PostgresRegistrationRequestRepository(RegistrationRequestRepositoryABC):
             document_type=RegistrationDocumentType(document.document_type),
             file_url=document.file_url,
             uploaded_at=document.uploaded_at,
+        )
+
+    def _to_registration(self, candidate: RegistrationRequestModel) -> RegistrationRequest:
+        return RegistrationRequest(
+            id=candidate.id,
+            user_id=candidate.user_id,
+            full_name=candidate.full_name,
+            passport_number=candidate.passport_number,
+            driver_license=candidate.driver_license,
+            phone=candidate.phone,
+            status=RegistrationRequestStatus(candidate.status),
+            submitted_at=candidate.submitted_at,
+            documents=tuple(self._to_document(document) for document in candidate.documents),
+            reviewed_at=candidate.reviewed_at,
+            reviewed_by_user_id=candidate.reviewed_by_user_id,
+            rejection_reason=candidate.rejection_reason,
         )

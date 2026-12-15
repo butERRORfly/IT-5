@@ -66,10 +66,28 @@ def registration_request_state_statement(request_id: UUID) -> _RegistrationState
 
 
 def latest_registration_request_statement(user_id: UUID) -> _RegistrationStateSelect:
+    return _owned_registration_states(user_id).limit(1)
+
+
+def list_owned_registration_requests_statement(user_id: UUID, limit: int, offset: int) -> _RegistrationStateSelect:
+    return _owned_registration_states(user_id).limit(limit).offset(offset)
+
+
+def count_owned_registration_requests_statement(user_id: UUID) -> Select[int]:
+    return select(func.count(RegistrationRequest.id)).where(RegistrationRequest.user_id == user_id)
+
+
+def owned_registration_request_statement(request_id: UUID, user_id: UUID) -> Select[RegistrationRequest]:
+    return select(RegistrationRequest).where(
+        RegistrationRequest.id == request_id,
+        RegistrationRequest.user_id == user_id,
+    )
+
+
+def _owned_registration_states(user_id: UUID) -> _RegistrationStateSelect:
     return (
         _STATES.where(RegistrationRequest.user_id == user_id)
         .order_by(RegistrationRequest.submitted_at.desc(), RegistrationRequest.id.desc())
-        .limit(1)
     )
 
 

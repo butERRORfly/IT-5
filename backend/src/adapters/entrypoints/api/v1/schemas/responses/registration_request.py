@@ -35,3 +35,10 @@ class RegistrationRequestDetailSchema(RegistrationRequestStateSchema):
     driver_license: str
     phone: str
     documents: list[RegistrationDocumentSchema]
+
+
+class RegistrationRequestPageSchema(BaseModel):
+    items: list[RegistrationRequestStateSchema]
+    page: int
+    page_size: int
+    total: int

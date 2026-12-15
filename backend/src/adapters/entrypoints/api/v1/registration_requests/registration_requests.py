@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Form, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, Form, Query, Request, Response, UploadFile
 
 from backend.src.adapters.entrypoints.api.v1.auth.csrf import require_csrf
 from backend.src.adapters.entrypoints.api.v1.dependencies import (
@@ -20,13 +20,17 @@ from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
     DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE,
     REGISTRATION_REQUEST_CONFLICT_RESPONSE,
     REGISTRATION_DOCUMENT_NOT_FOUND_RESPONSE,
+    REGISTRATION_REQUEST_NOT_FOUND_RESPONSE,
     UPLOAD_NOT_FOUND_RESPONSE,
     VALIDATION_ERROR_RESPONSE,
 )
 from backend.src.application.ports.object_storage_repository import ObjectStorageABC
 from backend.src.application.services.registration_review import RegistrationReviewService
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.registration_request import (
+    RegistrationRequestDetailSchema,
+    RegistrationRequestPageSchema,
     RegistrationRequestSchema,
+    RegistrationRequestStateSchema,
 )
 from backend.src.application.exceptions.registration_request import (
     InvalidRegistrationDocument,
@@ -39,9 +43,54 @@ from backend.src.application.services.submit_registration_request import (
 )
 from backend.src.domain.registration_request import RegistrationDocumentType
 from backend.src.domain.user import User
-from backend.src.infrastructure.constants.constants import DOCUMENT_SIGNATURES, MAX_DOCUMENT_BYTES
+from backend.src.infrastructure.constants.constants import (
+    DOCUMENT_SIGNATURES,
+    MAX_DOCUMENT_BYTES,
+    REGISTRATION_HISTORY_PAGE_SIZE,
+)
 
 router = APIRouter(prefix="/registration-requests")
+
+
+@router.get(
+    "",
+    responses={401: AUTHENTICATION_REQUIRED_RESPONSE, 422: VALIDATION_ERROR_RESPONSE},
+)
+def list_own_registration_requests(
+        response: Response,
+        session: Annotated[tuple[User, UUID], Depends(get_required_session)],
+        service: Annotated[RegistrationReviewService, Depends(get_registration_review_service)],
+        page: Annotated[int, Query(ge=1)] = 1,
+        page_size: Annotated[int, Query(ge=1, le=100)] = REGISTRATION_HISTORY_PAGE_SIZE,
+) -> RegistrationRequestPageSchema:
+    user, _ = session
+    items, total = service.list_owned(user.id, page, page_size)
+    response.headers["Cache-Control"] = "no-store"
+    return RegistrationRequestPageSchema(
+        items=[RegistrationRequestStateSchema.model_validate(item) for item in items],
+        page=page,
+        page_size=page_size,
+        total=total,
+    )
+
+
+@router.get(
+    "/{request_id}",
+    responses={
+        401: AUTHENTICATION_REQUIRED_RESPONSE,
+        404: REGISTRATION_REQUEST_NOT_FOUND_RESPONSE,
+        422: VALIDATION_ERROR_RESPONSE,
+    },
+)
+def get_own_registration_request(
+        request_id: UUID,
+        response: Response,
+        session: Annotated[tuple[User, UUID], Depends(get_required_session)],
+        service: Annotated[RegistrationReviewService, Depends(get_registration_review_service)],
+) -> RegistrationRequestDetailSchema:
+    user, _ = session
+    response.headers["Cache-Control"] = "no-store"
+    return RegistrationRequestDetailSchema.model_validate(service.get_owned(request_id, user.id))
 
 
 @router.post(
