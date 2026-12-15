@@ -23,6 +23,7 @@ RENTAL_REQUEST_RESOURCE_NOT_FOUND_RESPONSE = _describe_error("Автомобил
 RENTAL_REQUEST_CONFLICT_RESPONSE = _describe_error("Заявку нельзя отменить")
 REGISTRATION_REQUEST_CONFLICT_RESPONSE = _describe_error("Повторная заявка, одобренный профиль или дубликат документа")
 DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE = _describe_error("Хранилище документов недоступно")
+DATABASE_NOT_READY_RESPONSE = _describe_error("База данных недоступна или миграции не актуальны")
 UPLOAD_NOT_FOUND_RESPONSE = _describe_error("Загрузка не найдена или срок её действия истёк")
 REGISTRATION_REQUEST_NOT_FOUND_RESPONSE = _describe_error("Анкета не найдена")
 REGISTRATION_DOCUMENT_NOT_FOUND_RESPONSE = _describe_error("Документ не найден")

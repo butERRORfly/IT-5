@@ -8,3 +8,11 @@ class UploadNotFound(UploadError):
 
 class UploadPurposeMismatch(UploadError):
     pass
+
+
+class UploadPurposeForbidden(UploadError):
+    pass
+
+
+class InvalidUploadFile(UploadError):
+    pass

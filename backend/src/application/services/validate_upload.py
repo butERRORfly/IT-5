@@ -4,7 +4,7 @@ from uuid import UUID
 
 from backend.src.application.exceptions.upload import UploadNotFound, UploadPurposeMismatch
 from backend.src.application.ports.object_storage_repository import ObjectStorageABC
-from backend.src.domain.registration_request import RegistrationDocumentType
+from backend.src.domain.files import UploadPurpose
 from backend.src.infrastructure.constants.s3_keys import upload_key
 
 
@@ -19,7 +19,7 @@ class ValidatedUpload:
 def validate_upload(
         upload_id: UUID,
         user_id: UUID,
-        purpose: RegistrationDocumentType,
+        purpose: UploadPurpose,
         *,
         storage: ObjectStorageABC,
 ) -> ValidatedUpload:

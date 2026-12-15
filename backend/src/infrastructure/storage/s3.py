@@ -31,6 +31,12 @@ class S3ObjectStorage(ObjectStorageABC):
             ),
         )
 
+    def check_bucket(self) -> None:
+        try:
+            self._client.head_bucket(Bucket=self._bucket)
+        except (BotoCoreError, ClientError) as exc:
+            raise ObjectStorageUnavailable() from exc
+
     def put(
             self, key: str, content: bytes, content_type: str, *, metadata: dict[str, str] | None = None,
     ) -> None:

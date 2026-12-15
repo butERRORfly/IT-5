@@ -30,7 +30,13 @@ from backend.src.application.exceptions.rental_request import (
     RentalRequestError,
     RentalRequestNotFound,
 )
-from backend.src.application.exceptions.upload import UploadError, UploadNotFound, UploadPurposeMismatch
+from backend.src.application.exceptions.upload import (
+    InvalidUploadFile,
+    UploadError,
+    UploadNotFound,
+    UploadPurposeForbidden,
+    UploadPurposeMismatch,
+)
 from backend.src.application.exceptions.user import InvalidCredentials, UserAlreadyExists
 
 
@@ -101,6 +107,8 @@ _REGISTRATION_REQUEST_ERRORS: dict[type[RegistrationRequestError], tuple[int, st
 _UPLOAD_ERRORS: dict[type[UploadError], tuple[int, str, str]] = {
     UploadNotFound: (404, "UPLOAD_NOT_FOUND", "Загрузка не найдена или срок её действия истёк"),
     UploadPurposeMismatch: (422, "UPLOAD_PURPOSE_MISMATCH", "Назначение загрузки не соответствует документу"),
+    UploadPurposeForbidden: (403, "UPLOAD_PURPOSE_FORBIDDEN", "Нет доступа к этой категории загрузок"),
+    InvalidUploadFile: (422, "INVALID_UPLOAD_FILE", "Формат файла не разрешён для этой категории или превышен лимит 5 МБ"),
 }
 
 _RENTAL_REQUEST_ERRORS: dict[type[RentalRequestError], tuple[int, str, str]] = {
@@ -151,10 +159,15 @@ def storage_unavailable_response(request: Request, error: ObjectStorageUnavailab
     )
 
 
+def database_not_ready_response(request: Request) -> JSONResponse:
+    request_id = getattr(request.state, "request_id", None) or str(uuid4())
+    return _error_response(503, "DATABASE_NOT_READY", "База данных недоступна или миграции не актуальны", request_id)
+
+
 def upload_error_response(request: Request, error: UploadError) -> JSONResponse:
     request_id = getattr(request.state, "request_id", None) or str(uuid4())
     status_code, code, message = _UPLOAD_ERRORS[type(error)]
-    return _error_response(status_code, code, message, request_id)
+    return _error_response(status_code, code, message, request_id, "file" if isinstance(error, InvalidUploadFile) else None)
 
 
 def request_validation_error_response(

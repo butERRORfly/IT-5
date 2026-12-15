@@ -1,6 +1,7 @@
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from hashlib import sha256
 from uuid import UUID, uuid4
 
 from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
@@ -13,14 +14,14 @@ from backend.src.application.exceptions.registration_request import (
 )
 from backend.src.application.exceptions.upload import UploadNotFound
 from backend.src.application.ports.object_storage_repository import ObjectStorageABC
+from backend.src.application.services.file_storage import prepare_upload
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
-from backend.src.application.services.validate_upload import validate_upload
+from backend.src.domain.files import UploadPurpose
 from backend.src.domain.registration_request import (
     RegistrationDocument,
     RegistrationDocumentType,
     RegistrationRequest,
 )
-from backend.src.infrastructure.constants.constants import DOCUMENT_SIGNATURES, MAX_DOCUMENT_BYTES
 from backend.src.infrastructure.constants.s3_keys import registration_document_key
 
 logger = logging.getLogger(__name__)
@@ -58,11 +59,12 @@ class SubmitRegistrationRequest:
             upload.document_type for upload in uploads
         } != set(RegistrationDocumentType):
             raise InvalidRegistrationDocumentSet()
-        files = tuple(
-            self._read_upload(upload, user_id) if isinstance(upload, RegistrationDocumentReference) else upload
-            for upload in uploads
-        )
-        if files[0].content == files[1].content:
+        first, second = uploads
+        if (
+            isinstance(first, RegistrationDocumentUpload)
+            and isinstance(second, RegistrationDocumentUpload)
+            and first.content == second.content
+        ):
             raise DuplicateRegistrationDocuments()
 
         with self._uow as uow:
@@ -71,13 +73,29 @@ class SubmitRegistrationRequest:
         request_id = uuid4()
         keys: list[str] = []
         documents: list[RegistrationDocument] = []
+        digests: set[bytes] = set()
+        deadlines: list[datetime] = []
         commit_started = False
 
         try:
-            for upload in files:
+            for upload in uploads:
                 key = registration_document_key(request_id, upload.document_type)
-                keys.append(key)
-                self._storage.put(key, upload.content, upload.content_type)
+                if isinstance(upload, RegistrationDocumentReference):
+                    prepared = prepare_upload(
+                        upload.upload_id, user_id, UploadPurpose(upload.document_type.value),
+                        storage=self._storage, destination_key=key,
+                    )
+                    keys.append(prepared.key)
+                    digest, expires_at = prepared.digest, prepared.expires_at
+                else:
+                    keys.append(key)
+                    self._storage.put(key, upload.content, upload.content_type)
+                    digest, expires_at = sha256(upload.content).digest(), upload.expires_at
+                if digest in digests:
+                    raise DuplicateRegistrationDocuments()
+                digests.add(digest)
+                if expires_at is not None:
+                    deadlines.append(expires_at)
                 documents.append(
                     RegistrationDocument(
                         id=uuid4(),
@@ -100,7 +118,7 @@ class SubmitRegistrationRequest:
             with self._uow as uow:
                 self._ensure_can_submit(uow, user_id, passport_number, driver_license, lock_documents=True)
                 now = datetime.now(timezone.utc)
-                if any(upload.expires_at is not None and upload.expires_at <= now for upload in files):
+                if any(expires_at <= now for expires_at in deadlines):
                     raise UploadNotFound()
                 uow.registration_requests.add(registration_request)
                 commit_started = True
@@ -111,24 +129,6 @@ class SubmitRegistrationRequest:
             raise
 
         return registration_request
-
-    def _read_upload(self, upload: RegistrationDocumentReference, user_id: UUID) -> RegistrationDocumentUpload:
-        validated = validate_upload(upload.upload_id, user_id, upload.document_type, storage=self._storage)
-        if not 0 < validated.size_bytes <= MAX_DOCUMENT_BYTES:
-            raise ObjectStorageUnavailable()
-
-        try:
-            content = self._storage.get(validated.key)
-        except ObjectStorageUnavailable:
-            if validated.expires_at <= datetime.now(timezone.utc):
-                raise UploadNotFound() from None
-            raise
-        if len(content) != validated.size_bytes or not any(
-                content.startswith(signature) and content_type == validated.content_type
-                for signature, content_type in DOCUMENT_SIGNATURES.items()
-        ):
-            raise ObjectStorageUnavailable()
-        return RegistrationDocumentUpload(upload.document_type, content, validated.content_type, validated.expires_at)
 
     @staticmethod
     def _ensure_can_submit(

@@ -17,6 +17,7 @@ WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'app_user')
 
 GRANT CONNECT ON DATABASE :"db_name" TO :"app_user";
 GRANT USAGE ON SCHEMA public TO :"app_user";
+GRANT SELECT (version_num) ON TABLE public.alembic_version TO :"app_user";
 GRANT SELECT, INSERT ON TABLE public.users TO :"app_user";
 GRANT SELECT ON TABLE public.roles, public.user_roles TO :"app_user";
 GRANT INSERT ON TABLE public.user_sessions TO :"app_user";

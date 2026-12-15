@@ -14,7 +14,11 @@ class CurrentUserContext:
     session_id: UUID
     expires_at: datetime
     roles: tuple[str, ...]
-    can_rent: bool
+    client_id: UUID | None
+
+    @property
+    def can_rent(self) -> bool:
+        return self.client_id is not None
 
 
 class GetCurrentUser:
@@ -51,7 +55,7 @@ class GetCurrentUser:
                 session_id=session.id,
                 expires_at=session.expires_at,
                 roles=roles,
-                can_rent=find_rental_client_id(uow, user.id, roles) is not None,
+                client_id=find_rental_client_id(uow, user.id, roles),
             )
 
     @staticmethod

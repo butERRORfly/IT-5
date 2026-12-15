@@ -1,10 +1,9 @@
 from typing import Annotated
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 
 from backend.src.adapters.entrypoints.api.v1.auth.csrf import require_csrf
-from backend.src.adapters.entrypoints.api.v1.dependencies import get_create_upload, get_required_session
+from backend.src.adapters.entrypoints.api.v1.dependencies import get_create_upload, get_required_user_context
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
     ACCESS_FORBIDDEN_RESPONSE,
     AUTHENTICATION_REQUIRED_RESPONSE,
@@ -13,12 +12,15 @@ from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
 )
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.upload import UploadResponseSchema
 from backend.src.application.exceptions.registration_request import InvalidRegistrationDocument
+from backend.src.application.exceptions.upload import InvalidUploadFile, UploadPurposeForbidden
 from backend.src.application.services.create_upload import CreateUpload
-from backend.src.domain.registration_request import RegistrationDocumentType
-from backend.src.domain.user import User
-from backend.src.infrastructure.constants.constants import DOCUMENT_SIGNATURES, MAX_DOCUMENT_BYTES
+from backend.src.application.services.file_storage import upload_content_type
+from backend.src.application.services.get_current_user import CurrentUserContext
+from backend.src.domain.files import UploadPurpose
+from backend.src.infrastructure.constants.constants import MAX_DOCUMENT_BYTES
 
 router = APIRouter(prefix="/uploads")
+_REGISTRATION_PURPOSES = frozenset({UploadPurpose.PASSPORT, UploadPurpose.DRIVER_LICENSE})
 
 
 @router.post(
@@ -33,21 +35,26 @@ router = APIRouter(prefix="/uploads")
 )
 def create_upload(
         request: Request,
-        session: Annotated[tuple[User, UUID], Depends(get_required_session)],
+        current: Annotated[CurrentUserContext, Depends(get_required_user_context)],
         service: Annotated[CreateUpload, Depends(get_create_upload)],
-        purpose: Annotated[RegistrationDocumentType, Form()],
+        purpose: Annotated[UploadPurpose, Form()],
         file: Annotated[UploadFile, File()],
 ) -> UploadResponseSchema:
-    user, session_id = session
-    require_csrf(request, session_id)
+    require_csrf(request, current.session_id)
+    _require_upload_access(current, purpose)
     content = file.file.read(MAX_DOCUMENT_BYTES + 1)
-    if len(content) > MAX_DOCUMENT_BYTES:
-        raise InvalidRegistrationDocument("file")
-    content_type = next(
-        (content_type for signature, content_type in DOCUMENT_SIGNATURES.items() if content.startswith(signature)),
-        None,
-    )
+    content_type = upload_content_type(content, purpose)
     if content_type is None:
-        raise InvalidRegistrationDocument("file")
+        if purpose in _REGISTRATION_PURPOSES:
+            raise InvalidRegistrationDocument("file")
+        raise InvalidUploadFile()
 
-    return UploadResponseSchema.model_validate(service.execute(user.id, purpose, content, content_type))
+    return UploadResponseSchema.model_validate(service.execute(current.user.id, purpose, content, content_type))
+
+
+def _require_upload_access(current: CurrentUserContext, purpose: UploadPurpose) -> None:
+    if purpose in _REGISTRATION_PURPOSES:
+        return
+    allowed = current.can_rent if purpose is UploadPurpose.SIGNED_CONTRACT else "admin" in current.roles
+    if not allowed:
+        raise UploadPurposeForbidden()

@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from backend.src.application.ports.object_storage_repository import ObjectStorageABC
-from backend.src.domain.registration_request import RegistrationDocumentType
+from backend.src.domain.files import UploadPurpose
 from backend.src.infrastructure.constants.constants import UPLOAD_TTL
 from backend.src.infrastructure.constants.s3_keys import upload_key
 
@@ -11,7 +11,7 @@ from backend.src.infrastructure.constants.s3_keys import upload_key
 @dataclass(frozen=True)
 class CreatedUpload:
     upload_id: UUID
-    purpose: RegistrationDocumentType
+    purpose: UploadPurpose
     expires_at: datetime
 
 
@@ -22,7 +22,7 @@ class CreateUpload:
     def execute(
             self,
             owner_user_id: UUID,
-            purpose: RegistrationDocumentType,
+            purpose: UploadPurpose,
             content: bytes,
             content_type: str,
     ) -> CreatedUpload:

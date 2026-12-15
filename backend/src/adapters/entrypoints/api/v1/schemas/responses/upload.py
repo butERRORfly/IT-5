@@ -3,12 +3,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from backend.src.domain.registration_request import RegistrationDocumentType
+from backend.src.domain.files import UploadPurpose
 
 
 class UploadResponseSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     upload_id: UUID
-    purpose: RegistrationDocumentType
+    purpose: UploadPurpose
     expires_at: datetime
