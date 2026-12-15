@@ -2,6 +2,8 @@ import re
 
 from datetime import timedelta
 from decimal import Decimal
+from os import environ
+from pathlib import Path
 
 from backend.src.application.exceptions.payment import ExternalPaymentAlreadyUsed
 from backend.src.application.exceptions.registration_request import (
@@ -57,3 +59,22 @@ DEFAULT_MEDIA_TYPE = "application/octet-stream"
 
 MAX_PRICE = Decimal("9999999999.99")
 CENT = Decimal("0.01")
+
+AUTHENTICATION_REQUIRED_DESCRIPTION = "Требуется активная сессия"
+ACCESS_FORBIDDEN_DESCRIPTION = "Доступ запрещён"
+RENTAL_NOT_FOUND_DESCRIPTION = "Договор аренды не найден"
+VALIDATION_ERROR_DESCRIPTION = "Ошибка валидации запроса"
+
+PAYMENT_ERROR_DESCRIPTIONS = {
+    401: AUTHENTICATION_REQUIRED_DESCRIPTION,
+    403: ACCESS_FORBIDDEN_DESCRIPTION,
+    404: RENTAL_NOT_FOUND_DESCRIPTION,
+    422: VALIDATION_ERROR_DESCRIPTION,
+}
+PAYMENT_CONFLICT_DESCRIPTION = "Состояние договора не позволяет оплатить его"
+PAYMENT_RECONCILE_NOT_FOUND_DESCRIPTION = "Договор или платёж не найдены"
+PAYMENT_EXISTING_ATTEMPT_DESCRIPTION = "Существующая незавершённая попытка"
+
+PAYMENT_SIMULATOR_MODE = environ.get("PAYMENT_SIMULATOR_MODE", "success")
+PAYMENT_SIMULATOR_DB_PATH = Path(environ.get("PAYMENT_SIMULATOR_DB_PATH", "/data/payments.sqlite3"))
+PAYMENT_SIMULATOR_RESPONSE_DELAY_SECONDS = environ.get("PAYMENT_SIMULATOR_RESPONSE_DELAY_SECONDS", "10")

@@ -19,7 +19,6 @@ from backend.src.application.exceptions.registration_request import Registration
 from backend.src.application.exceptions.rental_request import RentalRequestError
 from backend.src.application.exceptions.upload import UploadError
 from backend.src.core.config import settings
-from backend.src.infrastructure.database.models import rental_status  # Register the rentals.status FK target.
 
 app = FastAPI(
     title=settings.title,

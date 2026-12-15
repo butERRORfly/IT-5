@@ -10,26 +10,19 @@ from backend.src.adapters.entrypoints.api.v1.dependencies import (
 )
 from backend.src.adapters.entrypoints.api.v1.schemas.requests.payment import PaymentCreateSchema
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
-    ACCESS_FORBIDDEN_RESPONSE,
-    AUTHENTICATION_REQUIRED_RESPONSE,
-    ApiErrorSchema,
-    RENTAL_NOT_FOUND_RESPONSE,
-    VALIDATION_ERROR_RESPONSE,
+    PAYMENT_CONFLICT_RESPONSE,
+    PAYMENT_ERROR_RESPONSES,
+    PAYMENT_RECONCILE_NOT_FOUND_RESPONSE,
 )
-from backend.src.adapters.entrypoints.api.v1.schemas.responses.payment import PaymentResponseSchema
+from backend.src.adapters.entrypoints.api.v1.schemas.responses.payment import (
+    PAYMENT_EXISTING_ATTEMPT_RESPONSE,
+    PaymentResponseSchema,
+)
 from backend.src.application.services.get_current_user import CurrentUserContext
 from backend.src.application.services.payment import PaymentService
 from backend.src.domain.payment import Payment
 
 router = APIRouter(prefix="/rentals/{id}/payments")
-
-_PAYMENT_ERRORS = {
-    401: AUTHENTICATION_REQUIRED_RESPONSE,
-    403: ACCESS_FORBIDDEN_RESPONSE,
-    404: RENTAL_NOT_FOUND_RESPONSE,
-    422: VALIDATION_ERROR_RESPONSE,
-}
-_PAYMENT_CONFLICT = {"model": ApiErrorSchema, "description": "Состояние договора не позволяет оплатить его"}
 
 
 @router.post(
@@ -38,9 +31,9 @@ _PAYMENT_CONFLICT = {"model": ApiErrorSchema, "description": "Состояние
     status_code=201,
     dependencies=[Depends(require_session_csrf)],
     responses={
-        **_PAYMENT_ERRORS,
-        200: {"model": PaymentResponseSchema, "description": "Существующая незавершённая попытка"},
-        409: _PAYMENT_CONFLICT,
+        **PAYMENT_ERROR_RESPONSES,
+        200: PAYMENT_EXISTING_ATTEMPT_RESPONSE,
+        409: PAYMENT_CONFLICT_RESPONSE,
     },
 )
 def create_payment(
@@ -56,7 +49,7 @@ def create_payment(
     return payment
 
 
-@router.get("", response_model=list[PaymentResponseSchema], responses=_PAYMENT_ERRORS)
+@router.get("", response_model=list[PaymentResponseSchema], responses=PAYMENT_ERROR_RESPONSES)
 def list_payments(
         id: UUID,
         current: Annotated[CurrentUserContext, Depends(get_required_user_context)],
@@ -70,9 +63,9 @@ def list_payments(
     response_model=PaymentResponseSchema,
     dependencies=[Depends(require_session_csrf)],
     responses={
-        **_PAYMENT_ERRORS,
-        404: {"model": ApiErrorSchema, "description": "Договор или платёж не найдены"},
-        409: _PAYMENT_CONFLICT,
+        **PAYMENT_ERROR_RESPONSES,
+        404: PAYMENT_RECONCILE_NOT_FOUND_RESPONSE,
+        409: PAYMENT_CONFLICT_RESPONSE,
     },
 )
 def reconcile_payment(

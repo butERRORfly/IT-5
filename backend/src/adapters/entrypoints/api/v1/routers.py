@@ -1,6 +1,5 @@
 from fastapi import APIRouter
-from backend.src.adapters.entrypoints.api.v1 import payments
-from backend.src.adapters.entrypoints.api.v1 import rentals
+from backend.src.adapters.entrypoints.api.v1.payments import payments
 from backend.src.adapters.entrypoints.api.v1.files import uploads
 from backend.src.adapters.entrypoints.api.v1.registration_requests import (
     admin,

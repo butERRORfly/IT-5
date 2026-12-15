@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     s3_access_key_id: str | None = None
     s3_secret_access_key: SecretStr | None = None
 
-    payment_provider_url: str = "http://payment-simulator:8000"
+    payment_provider_url: str = "http://payment-simulator:8090"
     payment_provider_timeout_seconds: PositiveFloat = 3
 
     session_ttl_seconds: PositiveInt = 3600

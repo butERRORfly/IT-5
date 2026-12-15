@@ -18,7 +18,7 @@ services:
       CSRF_SECRET:
       PASSPORT_FERNET_KEY: "${PASSPORT_FERNET_KEY}"
       S3_ENDPOINT_URL: http://s3:8333
-      PAYMENT_PROVIDER_URL: "${PAYMENT_PROVIDER_URL:-http://payment-simulator:8000}"
+      PAYMENT_PROVIDER_URL: "${PAYMENT_PROVIDER_URL}"
       PAYMENT_PROVIDER_TIMEOUT_SECONDS: "${PAYMENT_PROVIDER_TIMEOUT_SECONDS:-3}"
       S3_BUCKET: "${S3_BUCKET}"
       S3_ACCESS_KEY_ID: "${S3_ACCESS_KEY_ID}"
@@ -46,10 +46,20 @@ services:
 
   payment-simulator:
     build: *backend-build
-    command: ["python", "-m", "uvicorn", "backend.src.adapters.entrypoints.payment_simulator:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "${PAYMENT_BIND_HOST}:${PAYMENT_HOST_PORT}:${PAYMENT_UVICORN_PORT}"
+    command:
+      - python
+      - -m
+      - uvicorn
+      - backend.src.adapters.entrypoints.api.v1.payments.payment_simulator:app
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "${PAYMENT_UVICORN_PORT}"
     environment:
-      PAYMENT_SIMULATOR_MODE: "${PAYMENT_SIMULATOR_MODE:-success}"
-      PAYMENT_SIMULATOR_RESPONSE_DELAY_SECONDS: "${PAYMENT_SIMULATOR_RESPONSE_DELAY_SECONDS:-10}"
+      PAYMENT_SIMULATOR_MODE: "${PAYMENT_SIMULATOR_MODE}"
+      PAYMENT_SIMULATOR_RESPONSE_DELAY_SECONDS: "${PAYMENT_SIMULATOR_RESPONSE_DELAY_SECONDS}"
       PAYMENT_SIMULATOR_DB_PATH: /data/payments.sqlite3
     volumes:
       - payment-simulator-data:/data
