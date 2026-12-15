@@ -3,14 +3,21 @@ from mimetypes import guess_extension
 
 from fastapi import Response
 
+from backend.src.application.services.file_storage import PDF_MEDIA_TYPE
 from backend.src.infrastructure.constants.constants import DOCUMENT_SIGNATURES, DEFAULT_MEDIA_TYPE
 
-FILE_DOWNLOAD_RESPONSE = {
-    "content": {
-        media_type: {"schema": {"type": "string", "format": "binary"}}
-        for media_type in (*DOCUMENT_SIGNATURES.values(), DEFAULT_MEDIA_TYPE)
-    },
-}
+
+def _describe_file_download(*media_types: str) -> dict[str, object]:
+    return {
+        "content": {
+            media_type: {"schema": {"type": "string", "format": "binary"}}
+            for media_type in media_types
+        },
+    }
+
+
+FILE_DOWNLOAD_RESPONSE = _describe_file_download(*DOCUMENT_SIGNATURES.values(), DEFAULT_MEDIA_TYPE)
+PDF_DOWNLOAD_RESPONSE = _describe_file_download(PDF_MEDIA_TYPE)
 
 
 def file_download_response(filename_stem: str, content: bytes) -> Response:

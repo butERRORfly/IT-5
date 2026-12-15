@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+from backend.src.adapters.entrypoints.api.v1 import rentals
 from backend.src.adapters.entrypoints.api.v1.files import uploads
 from backend.src.adapters.entrypoints.api.v1.registration_requests import (
     admin,
@@ -11,6 +12,7 @@ from backend.src.adapters.entrypoints.api.v1.rental_requests import rental_reque
 from backend.src.adapters.entrypoints.api.v1.index import index
 from backend.src.adapters.entrypoints.api.v1.health import health
 from backend.src.adapters.entrypoints.api.v1.auth import auth_pages, login, logout, me, register
+from backend.src.adapters.entrypoints.api.v1.rentals import rentals
 
 api_router = APIRouter()
 
@@ -25,6 +27,7 @@ api_router.include_router(uploads.router, tags=["Загрузка докумен
 api_router.include_router(registration_requests.router, tags=["Анкеты на регистрацию клиента"])
 api_router.include_router(admin.router, tags=["Рассмотрение анкет"])
 api_router.include_router(rental_requests.router, tags=["Заявки на аренду"])
+api_router.include_router(rentals.router, tags=["Договоры аренды"])
 
 # Pages.
 api_router.include_router(auth_pages.router)

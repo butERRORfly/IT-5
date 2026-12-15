@@ -1,10 +1,11 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
 from backend.src.adapters.entrypoints.api.v1.dependencies import (
     get_rental_request_service,
+    get_rental_service,
     require_client,
     require_session_csrf,
 )
@@ -14,15 +15,19 @@ from backend.src.adapters.entrypoints.api.v1.schemas.requests.rental_request imp
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
     ACCESS_FORBIDDEN_RESPONSE,
     AUTHENTICATION_REQUIRED_RESPONSE,
+    RENTAL_DRAFT_CONFLICT_RESPONSE,
     RENTAL_REQUEST_CONFLICT_RESPONSE,
     RENTAL_REQUEST_NOT_FOUND_RESPONSE,
     RENTAL_REQUEST_RESOURCE_NOT_FOUND_RESPONSE,
     VALIDATION_ERROR_RESPONSE,
 )
+from backend.src.adapters.entrypoints.api.v1.schemas.responses.rental import EXISTING_RENTAL_RESPONSE, RentalResponseSchema
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.rental_request import (
     RentalRequestResponseSchema,
 )
+from backend.src.application.services.rental import RentalService
 from backend.src.application.services.rental_request import RentalRequestService
+from backend.src.domain.rental import Rental
 from backend.src.domain.rental_request import RentalRequest
 
 router = APIRouter(prefix="/rental-requests")
@@ -87,3 +92,26 @@ def cancel_rental_request(
         service: Annotated[RentalRequestService, Depends(get_rental_request_service)],
 ) -> RentalRequest:
     return service.cancel(client_id, id)
+
+
+@router.post(
+    "/{id}/rental",
+    response_model=RentalResponseSchema,
+    status_code=201,
+    dependencies=[Depends(require_session_csrf)],
+    responses={
+        **_OWNED_REQUEST_ERRORS,
+        200: EXISTING_RENTAL_RESPONSE,
+        409: RENTAL_DRAFT_CONFLICT_RESPONSE,
+    },
+)
+def create_rental_draft(
+        id: UUID,
+        response: Response,
+        client_id: Annotated[UUID, Depends(require_client)],
+        service: Annotated[RentalService, Depends(get_rental_service)],
+) -> Rental:
+    rental, created = service.create_draft(client_id, id)
+    if not created:
+        response.status_code = 200
+    return rental

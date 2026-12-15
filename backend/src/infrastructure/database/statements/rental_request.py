@@ -1,11 +1,15 @@
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, Update, select, update
+from sqlalchemy.orm import aliased, defer
 
 from backend.src.domain.rental import RentalStatus
+from backend.src.infrastructure.database.models.car import Car
 from backend.src.infrastructure.database.models.client import Client
 from backend.src.infrastructure.database.models.registration_request import RegistrationRequest
+from backend.src.infrastructure.database.models.location import Location
 from backend.src.infrastructure.database.models.rental import Rental
 from backend.src.infrastructure.database.models.rental_request import RentalRequest
 
@@ -22,13 +26,17 @@ def approved_client_id_statement(user_id: UUID) -> Select[UUID]:
     )
 
 
-def rental_overlap_statement(car_id: UUID, start_at: datetime, end_at: datetime) -> Select[bool]:
+def rental_overlap_statement(
+    car_id: UUID, start_at: datetime, end_at: datetime, *, exclude_id: UUID | None = None,
+) -> Select[bool]:
     matching = select(Rental.id).where(
         Rental.car_id == car_id,
         Rental.start_date < end_at,
         Rental.end_date > start_at,
         Rental.status.in_((RentalStatus.RESERVED, RentalStatus.CONFIRMED, RentalStatus.ACTIVE)),
     )
+    if exclude_id is not None:
+        matching = matching.where(Rental.id != exclude_id)
     return select(matching.exists())
 
 
@@ -47,3 +55,80 @@ def owned_rental_request_statement(
     if for_update:
         statement = statement.with_for_update()
     return statement
+
+
+def rental_car_statement(car_id: UUID, *, for_update: bool = False) -> Select[str, UUID | None]:
+    statement = select(Car.status, Car.current_location_id).where(Car.id == car_id)
+    return statement.with_for_update() if for_update else statement
+
+
+def car_daily_rate_statement(car_id: UUID) -> Select[Decimal]:
+    return select(Car.daily_rate).where(Car.id == car_id)
+
+
+def rental_by_request_id_statement(request_id: UUID) -> Select[Rental]:
+    return (
+        select(Rental)
+        .options(defer(Rental.contract_file_url))
+        .where(Rental.request_id == request_id)
+    )
+
+
+def rental_by_id_statement(
+        rental_id: UUID, *, client_id: UUID | None = None, for_update: bool = False,
+) -> Select[Rental]:
+    statement = select(Rental).options(defer(Rental.contract_file_url)).where(Rental.id == rental_id)
+    if client_id is not None:
+        statement = statement.where(Rental.client_id == client_id)
+    if for_update:
+        statement = statement.with_for_update().execution_options(populate_existing=True)
+    return statement
+
+
+def rental_contract_details_statement(rental_id: UUID) -> Select:
+    pickup = aliased(Location)
+    dropoff = aliased(Location)
+    return (
+        select(
+            Client.full_name,
+            Client.passport_number,
+            Client.driver_license,
+            Client.phone,
+            Car.brand,
+            Car.model,
+            Car.vin,
+            Car.license_plate,
+            pickup.name.label("pickup_name"),
+            pickup.address.label("pickup_address"),
+            dropoff.name.label("return_name"),
+            dropoff.address.label("return_address"),
+        )
+        .select_from(Rental)
+        .join(Client, Rental.client_id == Client.id)
+        .join(Car, Rental.car_id == Car.id)
+        .join(pickup, Rental.pickup_location_id == pickup.id)
+        .join(dropoff, Rental.return_location_id == dropoff.id)
+        .where(Rental.id == rental_id, Rental.status == RentalStatus.DRAFT)
+    )
+
+
+def rental_contract_file_key_statement(
+    rental_id: UUID, *, for_update: bool = False,
+) -> Select[str | None]:
+    statement = select(Rental.contract_file_url).where(Rental.id == rental_id)
+    if for_update:
+        # A draft row must also be locked when checking an uncertain commit.
+        return statement.with_for_update()
+    return statement.where(Rental.status != RentalStatus.DRAFT)
+
+
+def reserve_rental_statement(rental_id: UUID, signed_at: datetime, file_key: str) -> Update:
+    return update(Rental).where(Rental.id == rental_id).values(
+        status=RentalStatus.RESERVED.value,
+        signed_at=signed_at,
+        contract_file_url=file_key,
+    )
+
+
+def cancel_rental_statement(rental_id: UUID) -> Update:
+    return update(Rental).where(Rental.id == rental_id).values(status=RentalStatus.CANCELLED.value)
