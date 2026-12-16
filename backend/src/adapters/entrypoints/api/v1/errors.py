@@ -5,6 +5,16 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import ApiErrorSchema
+from backend.src.application.exceptions.fleet import (
+    CarAlreadyDisposed,
+    CarHasObligations,
+    FleetFileNotFound,
+    InvalidCarDocuments,
+    InvalidCarInspection,
+    InvalidCarState,
+    PlateAlreadyExists,
+    VinAlreadyExists,
+)
 from backend.src.application.exceptions.object_storage import ObjectStorageUnavailable
 from backend.src.application.exceptions.payment import (
     PaymentAlreadyConfirmed,
@@ -129,6 +139,14 @@ _RENTAL_REQUEST_ERRORS: dict[type[RentalRequestError], tuple[int, str, str]] = {
     PaymentPending: (409, "PAYMENT_PENDING", "Сначала выполните сверку незавершённой оплаты"),
     PaymentAlreadyConfirmed: (409, "PAYMENT_ALREADY_CONFIRMED", "Оплата уже подтверждена"),
     PaymentReceiptConflict: (409, "PAYMENT_RECEIPT_CONFLICT", "Квитанцию нельзя привязать к платежу"),
+    VinAlreadyExists: (409, "VIN_ALREADY_EXISTS", "Автомобиль с таким VIN уже существует"),
+    PlateAlreadyExists: (409, "PLATE_ALREADY_EXISTS", "Государственный номер уже используется"),
+    CarAlreadyDisposed: (409, "CAR_ALREADY_DISPOSED", "Выбытие автомобиля уже оформлено"),
+    CarHasObligations: (409, "CAR_HAS_OBLIGATIONS", "Изменению препятствуют действующие обязательства по аренде"),
+    InvalidCarState: (409, "INVALID_CAR_STATE", "Операция недоступна в текущем состоянии автомобиля"),
+    InvalidCarDocuments: (422, "INVALID_CAR_DOCUMENTS", "Приложите разные файлы СТС, ПТС и страхового полиса"),
+    InvalidCarInspection: (422, "INVALID_CAR_INSPECTION", "Проверьте время осмотра и пробег относительно предыдущего"),
+    FleetFileNotFound: (404, "FLEET_FILE_NOT_FOUND", "Документ автомобиля не найден"),
     ClientApprovalRequired: (403, "CLIENT_APPROVAL_REQUIRED", "Требуется одобренный профиль клиента"),
     InvalidRentalPeriod: (422, "INVALID_PERIOD", "Укажите даты со смещением и окончание позже начала"),
     CarNotFound: (404, "CAR_NOT_FOUND", "Автомобиль не найден"),

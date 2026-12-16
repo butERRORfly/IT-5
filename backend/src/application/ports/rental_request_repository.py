@@ -4,6 +4,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from backend.src.domain.car import Car
+from backend.src.domain import fleet
 from backend.src.domain.rental import Rental, RentalContractDetails
 from backend.src.domain.registration_request import RegistrationRequest
 from backend.src.domain.rental_request import RentalRequest
@@ -26,6 +27,55 @@ class FleetRepositoryABC(ABC):
 
     @abstractmethod
     def get_existing_location_ids(self, location_ids: set[UUID]) -> set[UUID]: ...
+
+
+    @abstractmethod
+    def get_card(self, car_id: UUID, *, for_update: bool = False) -> fleet.FleetCar | None: ...
+
+    @abstractmethod
+    def list_cars(self, filters: fleet.FleetFilters) -> tuple[list[fleet.FleetCar], int]: ...
+
+    @abstractmethod
+    def list_available(self) -> list[fleet.FleetCar]: ...
+
+    @abstractmethod
+    def list_locations(self) -> list[fleet.FleetLocation]: ...
+
+    @abstractmethod
+    def list_documents(self, car_id: UUID) -> list[fleet.CarDocument]: ...
+
+    @abstractmethod
+    def get_disposal(self, car_id: UUID) -> fleet.CarDisposal | None: ...
+
+    @abstractmethod
+    def get_last_inspection(self, car_id: UUID) -> fleet.CarInspection | None: ...
+
+    @abstractmethod
+    def has_obligations(self, car_id: UUID) -> bool: ...
+
+    @abstractmethod
+    def list_obligation_ids(self, car_id: UUID) -> list[UUID]: ...
+
+    @abstractmethod
+    def has_location_conflict(self, car_id: UUID, location_id: UUID | None) -> bool: ...
+
+    @abstractmethod
+    def get_file_key(self, car_id: UUID, file_type: fleet.FleetFileType, record_id: UUID) -> str | None: ...
+
+    @abstractmethod
+    def add_car(self, car: fleet.FleetCar) -> None: ...
+
+    @abstractmethod
+    def add_document(self, document: fleet.CarDocument) -> None: ...
+
+    @abstractmethod
+    def add_inspection(self, inspection: fleet.CarInspection) -> None: ...
+
+    @abstractmethod
+    def add_disposal(self, disposal: fleet.CarDisposal) -> None: ...
+
+    @abstractmethod
+    def update_car(self, car_id: UUID, values: dict[str, object]) -> None: ...
 
 
 class RentalRepositoryABC(ABC):
