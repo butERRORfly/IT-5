@@ -4,7 +4,7 @@ WITH generated AS (
            md5('car:' || :seed || ':' || (1 + (n - 1) % :cars))::uuid AS car_id,
            md5('request:' || :seed || ':' || n)::uuid AS request_id,
            md5('rental:' || :seed || ':' || n)::uuid AS rental_id,
-           timestamptz '2025-01-15 09:00:00+00'
+           CAST(:history_start AS timestamptz)
                + ((n - 1) / :cars) * interval '4 days' AS starts
     FROM generate_series(CAST(:first AS integer), CAST(:last AS integer)) AS n
 ), source AS (

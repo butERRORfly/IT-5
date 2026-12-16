@@ -1,6 +1,7 @@
 """Seed and verify a dedicated PostgreSQL database for the coursework."""
 
 import argparse
+import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -8,15 +9,25 @@ from hashlib import md5
 from pathlib import Path
 from statistics import median
 from threading import Event
+from unittest.mock import Mock
 from uuid import UUID, uuid4
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import sessionmaker
 
+from backend.src.application.exceptions.payment import PaymentAlreadyConfirmed, PaymentNotFound
+from backend.src.application.exceptions.rental_request import RentalNotFound
+from backend.src.application.ports.payment_provider import PaymentProviderABC
+from backend.src.application.services.get_current_user import CurrentUserContext
+from backend.src.application.services.payment import PaymentService
+from backend.src.domain.payment import PaymentMethod, PaymentStatus
+from backend.src.domain.user import User, UserStatus
 from backend.src.infrastructure.database.statements.statistics import (
     AVAILABLE_CARS, CAR_RANKING, LOCATION_REVENUE, LOYAL_CLIENTS, MONTHLY_REVENUE,
     RENTALS, REQUEST_STATUSES, UNPAID_RENTALS,
 )
+from backend.src.infrastructure.database.unit_of_work import SqlAlchemyUnitOfWork
 from backend.src.infrastructure.utils.passport_encryption import get_passport_cipher
 
 PERIOD = {
@@ -25,6 +36,7 @@ PERIOD = {
     "limit": 50, "offset": 0, "client_id": None, "status": None, "location_id": None,
     "min_rentals": 1,
 }
+HISTORY_CUTOFF = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def lab_connection(connection):
@@ -42,10 +54,20 @@ def seed_database(engine, args):
             and 1 <= args.clients <= 100_000 and 1 <= args.batch <= 50_000):
         raise ValueError("Проверьте объём, число машин, клиентов и размер пакета")
     seed = str(args.seed)
+    last_slot = (args.rentals - 1) // args.cars
+    try:
+        history_start = min(
+            datetime(2025, 1, 15, 9, tzinfo=UTC),
+            HISTORY_CUTOFF - timedelta(days=4 * last_slot + 3),
+        )
+        base_created = min(datetime(2024, 12, 1, tzinfo=UTC), history_start - timedelta(days=45))
+    except OverflowError as exc:
+        raise ValueError("Увеличьте число автомобилей для заданного количества аренд") from exc
     cipher = get_passport_cipher()
     first_sql, payment_sql = Path(__file__).with_name("lab_seed.sql").read_text(
         encoding="utf-8"
     ).split("-- payment batch")
+    first_statement, payment_statement = text(first_sql), text(payment_sql)
     with engine.begin() as conn:
         lab_connection(conn)
         conn.execute(text("SELECT pg_advisory_xact_lock(6307561)"))
@@ -68,22 +90,24 @@ def seed_database(engine, args):
                     "name": f"Учебный Клиент {n}", "passport": cipher.encrypt(number),
                     "fingerprint": cipher.fingerprint(number), "license": f"{n+10_000_000:010}",
                     "phone": f"+7900{n:07}",
+                    "created": base_created, "approved": base_created + timedelta(days=1),
                 })
             conn.execute(text("""
-                INSERT INTO users (id,login,password_hash,status) VALUES (:user_id,:login,'!','active')
+                INSERT INTO users (id,login,password_hash,status,created_at)
+                VALUES (:user_id,:login,'!','active',:created)
             """), clients)
             conn.execute(text("""
                 INSERT INTO registration_requests
                     (id,user_id,full_name,passport_number,passport_number_fingerprint,driver_license,phone,
                      status,submitted_at,reviewed_at)
                 VALUES (:request_id,:user_id,:name,:passport,:fingerprint,:license,:phone,
-                        'approved','2024-12-01T00:00:00Z','2024-12-02T00:00:00Z')
+                        'approved',:created,:approved)
             """), clients)
             conn.execute(text("""
                 INSERT INTO clients
                     (id,user_id,registration_request_id,full_name,passport_number,passport_number_fingerprint,
                      driver_license,phone,created_at)
-                VALUES (:client_id,:user_id,:request_id,:name,:passport,:fingerprint,:license,:phone,'2024-12-02T00:00:00Z')
+                VALUES (:client_id,:user_id,:request_id,:name,:passport,:fingerprint,:license,:phone,:approved)
             """), clients)
             conn.execute(text("""
                 INSERT INTO user_roles (user_id, role_id) SELECT :user_id, id FROM roles WHERE code = 'client'
@@ -97,30 +121,42 @@ def seed_database(engine, args):
                     "plate": f"LAB{n:07}", "rate": 1000+n%5*200,
                     "status": "maintenance" if n%10 == 0 else "available",
                     "location": locations[(n-1)%4]["id"],
+                    "registered_at": base_created,
                 })
             conn.execute(text("""
                 INSERT INTO cars (id,vin,brand,model,license_plate,daily_rate,status,current_location_id,registered_at)
-                VALUES (:id,:vin,:brand,:model,:plate,:rate,:status,:location,'2024-12-01T00:00:00Z')
+                VALUES (:id,:vin,:brand,:model,:plate,:rate,:status,:location,:registered_at)
             """), cars)
         for start in range(1, args.rentals + 1, args.batch):
             parameters = {
                 "first": start, "last": min(start+args.batch-1,args.rentals), "seed": seed,
                 "shift": args.seed % args.clients, "clients": args.clients, "cars": args.cars,
-                "fallback": locations[0]["id"],
+                "fallback": locations[0]["id"], "history_start": history_start,
             }
-            conn.execute(text(first_sql), parameters)
-            conn.execute(text(payment_sql), parameters)
+            conn.execute(first_statement, parameters)
+            conn.execute(payment_statement, parameters)
+        if conn.scalar(text("""
+            SELECT EXISTS (
+                SELECT 1 FROM rentals WHERE greatest(created_at, signed_at, actual_pickup_at,
+                    actual_return_at, closed_at, end_date) >= :cutoff
+                UNION ALL
+                SELECT 1 FROM payments WHERE greatest(created_at, confirmed_at) >= :cutoff
+            )
+        """), {"cutoff": HISTORY_CUTOFF}):
+            raise ValueError("Учебные события выходят за границу исторического периода")
         conn.execute(text("SELECT public.refresh_monthly_revenue()"))
         print("Наполнены таблицы:")
         for table in ("clients", "cars", "rental_requests", "rentals", "payments"):
             print(table, conn.scalar(text(f"SELECT count(*) FROM {table}")))
 
 
-def rejected(conn, sql, parameters=None):
+def rejected(conn, sql, parameters=None, *, constraint=None):
     try:
         with conn.begin_nested():
             conn.execute(text(sql), parameters or {})
-    except IntegrityError:
+    except IntegrityError as exc:
+        if constraint is not None:
+            assert exc.orig.diag.constraint_name == constraint
         return
     raise AssertionError("СУБД приняла некорректную операцию")
 
@@ -160,6 +196,15 @@ def verify(engine):
         params = {"num":"LAB-2"}
         rental = conn.execute(text("SELECT id, total_cost FROM rentals WHERE contract_number=:num"), params).one()
         rejected(conn, "UPDATE rentals SET status='completed' WHERE id=:id", {"id":rental.id})
+        for number, constraint in ((2, "uq_payments_rental_pending"), (4, "uq_payments_rental_confirmed")):
+            rejected(conn, """
+                INSERT INTO payments (id, rental_id, amount, payment_method, status,
+                    external_transaction_id, created_at, confirmed_at)
+                SELECT :id, p.rental_id, p.amount, p.payment_method, p.status,
+                       CASE WHEN p.status='confirmed' THEN :external END, p.created_at, p.confirmed_at
+                FROM payments p JOIN rentals r ON r.id=p.rental_id WHERE r.contract_number=:contract
+            """, {"id": uuid4(), "external": f"lab-copy-{number}", "contract": f"LAB-{number}"},
+                constraint=constraint)
         try:
             with conn.begin_nested():
                 conn.execute(text("UPDATE rentals SET status='confirmed' WHERE id=:id"), {"id":rental.id})
@@ -187,21 +232,64 @@ def verify(engine):
             AND table_name='rentals' AND new_data->>'status'='confirmed'
         """), {"id":rental.id}) == 1
         transaction.rollback()
+    verify_payment_service(engine)
     print("Контрольные отчёты, CRUD, ограничения, успешная операция, аудит и откат проверены.")
 
 
-def explain(engine, repetitions):
+def verify_payment_service(engine):
+    with engine.connect() as conn:
+        lab_connection(conn)
+        pending, paid = conn.execute(text("""
+            SELECT r.id AS rental_id, c.id AS client_id, c.user_id, p.id AS payment_id
+            FROM rentals r JOIN clients c ON c.id=r.client_id JOIN payments p ON p.rental_id=r.id
+            WHERE r.contract_number IN ('LAB-2', 'LAB-4') ORDER BY r.contract_number
+        """)).all()
+
+    def context(row):
+        return CurrentUserContext(
+            user=User(row.user_id, "lab", "!", UserStatus.ACTIVE),
+            session_id=uuid4(), expires_at=datetime.now(UTC) + timedelta(hours=1),
+            roles=("client",), client_id=row.client_id,
+        )
+
+    provider = Mock(spec=PaymentProviderABC)
+    service = PaymentService(SqlAlchemyUnitOfWork(sessionmaker(bind=engine)), provider)
+    current = context(pending)
+    payment, created = service.create(current, pending.rental_id, PaymentMethod.CARD)
+    assert not created and payment.id == pending.payment_id and payment.status is PaymentStatus.PENDING
+    for action, error in (
+        (lambda: service.create(context(paid), paid.rental_id, PaymentMethod.CARD), PaymentAlreadyConfirmed),
+        (lambda: service.reconcile(current, pending.rental_id, paid.payment_id), PaymentNotFound),
+        (lambda: service.history(current, paid.rental_id), RentalNotFound),
+    ):
+        try:
+            action()
+        except error:
+            continue
+        raise AssertionError(f"Прикладной сервис не вернул {error.__name__}")
+    assert not provider.mock_calls
+    print("Сервис оплаты проверен: повтор pending, оплаченный и чужой договор, платёж другого договора.")
+
+
+def explain(engine, repetitions, plans_path):
     if repetitions < 1:
         raise ValueError("Нужно хотя бы одно измерение")
     with engine.connect() as conn, conn.begin() as transaction:
         lab_connection(conn)
-        if conn.scalar(text("SELECT count(*) FROM rental_requests")) < 100_000:
+        request_count = conn.scalar(text("SELECT count(*) FROM rental_requests"))
+        if request_count < 100_000:
             raise ValueError("Для EXPLAIN нужен набор от 100 000 заявок")
         for table in ("cars", "rentals", "payments"):
             conn.execute(text(f"ANALYZE {table}"))
         params = dict(PERIOD)
         params["location_id"] = conn.scalar(text("SELECT id FROM locations ORDER BY name LIMIT 1"))
         params["client_id"] = conn.scalar(text("SELECT id FROM clients ORDER BY id LIMIT 1"))
+        results = {
+            "postgresql": conn.scalar(text("SHOW server_version")),
+            "request_count": request_count,
+            "repetitions": repetitions,
+            "queries": [],
+        }
         print("| Запрос | Фаза | Доступ к таблицам | Медиана, мс | Shared Hit / Read |")
         print("|---|---|---|---:|---|")
         cases = (
@@ -218,11 +306,17 @@ def explain(engine, repetitions):
             """),
         )
         for name, query, index in cases:
+            comparison = {
+                "name": name, "sql": str(query).strip(), "index": index.strip(),
+                "parameters": {key: params[key] for key in query.compile().params},
+                "phases": {},
+            }
+            results["queries"].append(comparison)
             with conn.begin_nested() as trial:
                 if query is LOCATION_REVENUE:
                     conn.execute(text("DROP INDEX IF EXISTS public.ix_payments_confirmed_at"))
-                for phase in ("До", "После"):
-                    if phase == "После":
+                for phase_key, phase in (("before", "До"), ("after", "После")):
+                    if phase_key == "after":
                         conn.execute(text(index))
                     statement = text("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + str(query))
                     conn.execute(statement, params).scalar_one()
@@ -230,11 +324,18 @@ def explain(engine, repetitions):
                     representative = sorted(samples, key=lambda row: row["Execution Time"])[len(samples)//2]
                     plan = representative["Plan"]
                     times = median(row["Execution Time"] for row in samples)
+                    comparison["phases"][phase_key] = {
+                        "median_execution_ms": times,
+                        "execution_samples_ms": [row["Execution Time"] for row in samples],
+                        "explain": representative,
+                    }
                     scans = ", ".join(sorted(set(scan_types(plan))))
                     print(f"| {name} | {phase} | {scans} | {times:.3f} | "
                           f"{plan.get('Shared Hit Blocks', 0)} / {plan.get('Shared Read Blocks', 0)} |")
                 trial.rollback()
         transaction.rollback()
+    plans_path.write_text(json.dumps(results, ensure_ascii=False, indent=2, default=str) + "\n", encoding="utf-8")
+    print(f"Полные планы сохранены в {plans_path}")
 
 
 def scan_types(plan):
@@ -319,7 +420,9 @@ def main():
         seed.add_argument(f"--{flag}", default=default, type=int)
     sub.add_parser("verify")
     sub.add_parser("race")
-    sub.add_parser("explain").add_argument("--repetitions", default=3, type=int)
+    explain_parser = sub.add_parser("explain")
+    explain_parser.add_argument("--repetitions", default=3, type=int)
+    explain_parser.add_argument("--plans", type=Path, default=Path("docs/explain-plans.json"))
     args = parser.parse_args()
     url = os.environ.get("DATABASE_LAB_URL")
     if not url:
@@ -333,10 +436,10 @@ def main():
         elif args.command == "race":
             race(engine)
         else:
-            explain(engine, args.repetitions)
+            explain(engine, args.repetitions, args.plans)
     except SQLAlchemyError as exc:
         parser.exit(1, f"Операция БД отменена ({type(exc).__name__})\n")
-    except (ValueError, AssertionError) as exc:
+    except (ValueError, AssertionError, OSError) as exc:
         parser.exit(1, f"Проверка не пройдена: {exc}\n")
     finally:
         engine.dispose()
