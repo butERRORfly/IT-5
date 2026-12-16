@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import Select, Update, select, update
+from sqlalchemy import Select, Update, func, select, update
 from sqlalchemy.orm import aliased, defer
 
 from backend.src.domain.rental import RentalStatus
@@ -29,15 +29,11 @@ def approved_client_id_statement(user_id: UUID) -> Select[UUID]:
 def rental_overlap_statement(
     car_id: UUID, start_at: datetime, end_at: datetime, *, exclude_id: UUID | None = None,
 ) -> Select[bool]:
-    matching = select(Rental.id).where(
-        Rental.car_id == car_id,
-        Rental.start_date < end_at,
-        Rental.end_date > start_at,
-        Rental.status.in_((RentalStatus.RESERVED, RentalStatus.CONFIRMED, RentalStatus.ACTIVE)),
-    )
-    if exclude_id is not None:
-        matching = matching.where(Rental.id != exclude_id)
-    return select(matching.exists())
+    return select(func.public.car_has_booking(car_id, start_at, end_at, exclude_id))
+
+
+def rental_cost_statement(rate: Decimal, start_at: datetime, end_at: datetime):
+    return select(func.public.rental_cost(rate, start_at, end_at))
 
 
 def rental_exists_for_request_statement(request_id: UUID) -> Select[bool]:

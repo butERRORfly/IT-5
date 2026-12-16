@@ -35,6 +35,7 @@ from backend.src.infrastructure.database.statements.rental_request import (
     rental_contract_file_key_statement,
     rental_exists_for_request_statement,
     rental_overlap_statement,
+    rental_cost_statement,
     reserve_rental_statement,
 )
 
@@ -157,6 +158,9 @@ class PostgresRentalRepository(RentalRepositoryABC):
 
     def mark_cancelled(self, rental_id: UUID) -> None:
         self._session.execute(cancel_rental_statement(rental_id))
+
+    def calculate_cost(self, rate: Decimal, start_at: datetime, end_at: datetime) -> Decimal:
+        return self._session.execute(rental_cost_statement(rate, start_at, end_at)).scalar_one()
 
     def has_overlap(
         self, car_id: UUID, start_at: datetime, end_at: datetime, *, exclude_id: UUID | None = None,

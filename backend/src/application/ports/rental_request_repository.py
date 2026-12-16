@@ -30,6 +30,9 @@ class FleetRepositoryABC(ABC):
 
 class RentalRepositoryABC(ABC):
     @abstractmethod
+    def calculate_cost(self, rate: Decimal, start_at: datetime, end_at: datetime) -> Decimal: ...
+
+    @abstractmethod
     def add(self, rental: Rental) -> None: ...
 
     @abstractmethod

@@ -18,6 +18,7 @@ from backend.src.application.services.register_user import RegisterUser
 from backend.src.application.services.registration_review import RegistrationReviewService
 from backend.src.application.services.rental import RentalService
 from backend.src.application.services.rental_request import RentalRequestService
+from backend.src.application.services.statistics import StatisticsService
 from backend.src.application.services.submit_registration_request import SubmitRegistrationRequest
 from backend.src.core.config import settings
 from backend.src.domain.user import User
@@ -104,6 +105,10 @@ def get_admin_session(
 
 def get_registration_review_service() -> RegistrationReviewService:
     return RegistrationReviewService(SqlAlchemyUnitOfWork(session_factory))
+
+
+def get_statistics_service() -> StatisticsService:
+    return StatisticsService(SqlAlchemyUnitOfWork(session_factory))
 
 
 def get_payment_service() -> PaymentService:
