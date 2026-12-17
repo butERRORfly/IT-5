@@ -61,4 +61,6 @@ REGISTRATION_DECISION_CONFLICT_RESPONSE = _describe_error("Решение уже
 RENTAL_CONTRACT_UNAVAILABLE_RESPONSE = _describe_error("Договор недоступен для скачивания")
 RENTAL_PICKUP_NOT_FOUND_RESPONSE = _describe_error("Договор, автомобиль или загрузка не найдены")
 RENTAL_PICKUP_CONFLICT_RESPONSE = _describe_error("Выдача уже зафиксирована или её условия не выполнены")
+RENTAL_RETURN_NOT_FOUND_RESPONSE = _describe_error("Договор, автомобиль, локация или загрузка не найдены")
+RENTAL_RETURN_CONFLICT_RESPONSE = _describe_error("Возврат уже зафиксирован или его условия не выполнены")
 INSPECTION_DOCUMENT_NOT_FOUND_RESPONSE = _describe_error("Договор или вложение осмотра не найдены")

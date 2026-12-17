@@ -7,14 +7,13 @@ from backend.src.adapters.entrypoints.api.v1.schemas.requests.fleet import Descr
 from backend.src.domain.fleet import CarInspectionResult
 
 
-class PickupRequestSchema(BaseModel):
+class InspectionRequestSchema(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     occurred_at: AwareDatetime
     mileage: int = Field(strict=True, ge=0, le=2_147_483_647)
     condition_description: Description
     result: CarInspectionResult
-    identity_verified: StrictBool
     act_upload_id: UUID
     photo_upload_ids: list[UUID] = Field(min_length=1, json_schema_extra={"uniqueItems": True})
 
@@ -33,3 +32,11 @@ class PickupRequestSchema(BaseModel):
         if len(set(upload_ids)) != len(upload_ids):
             raise ValueError("Укажите разные идентификаторы фотографий")
         return upload_ids
+
+
+class PickupRequestSchema(InspectionRequestSchema):
+    identity_verified: StrictBool
+
+
+class ReturnRequestSchema(InspectionRequestSchema):
+    actual_return_location_id: UUID

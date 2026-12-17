@@ -1,4 +1,5 @@
 from dataclasses import asdict
+from datetime import datetime
 from itertools import groupby
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from backend.src.infrastructure.database.statements.inspection import (
     inspection_documents_statement,
     inspection_photo_key_statement,
     inspection_stage_exists_statement,
+    inspection_stage_mileage_statement,
 )
 
 
@@ -27,6 +29,13 @@ class PostgresInspectionRepository(InspectionRepositoryABC):
     def has_stage(self, rental_id: UUID, inspection_type: InspectionType) -> bool:
         statement = inspection_stage_exists_statement(rental_id, inspection_type)
         return self._session.execute(statement).scalar_one()
+
+    def get_stage_mileage(
+            self, rental_id: UUID, inspection_type: InspectionType, inspected_at: datetime,
+    ) -> int | None:
+        statement = inspection_stage_mileage_statement(rental_id, inspection_type, inspected_at)
+        mileages = self._session.scalars(statement).all()
+        return mileages[0] if len(mileages) == 1 else None
 
     def list_documents(self, rental_id: UUID) -> list[InspectionDocuments]:
         rows = self._session.execute(inspection_documents_statement(rental_id))

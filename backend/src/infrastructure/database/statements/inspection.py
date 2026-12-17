@@ -1,4 +1,5 @@
 from dataclasses import asdict
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import insert, select
@@ -21,6 +22,13 @@ def inspection_stage_exists_statement(rental_id: UUID, inspection_type: inspecti
         Inspection.rental_id == rental_id, Inspection.inspection_type == inspection_type,
     )
     return select(matching.exists())
+
+
+def inspection_stage_mileage_statement(rental_id: UUID, inspection_type: inspection.InspectionType, inspected_at: datetime):
+    return select(Inspection.mileage).where(
+        Inspection.rental_id == rental_id, Inspection.inspection_type == inspection_type,
+        Inspection.inspected_at == inspected_at,
+    ).limit(2)
 
 
 def inspection_documents_statement(rental_id: UUID):

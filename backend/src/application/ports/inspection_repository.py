@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from datetime import datetime
 from uuid import UUID
 
 from backend.src.domain.inspection import Inspection, InspectionDocuments, InspectionPhoto, InspectionType
@@ -10,6 +11,11 @@ class InspectionRepositoryABC(ABC):
 
     @abstractmethod
     def has_stage(self, rental_id: UUID, inspection_type: InspectionType) -> bool: ...
+
+    @abstractmethod
+    def get_stage_mileage(
+            self, rental_id: UUID, inspection_type: InspectionType, inspected_at: datetime,
+    ) -> int | None: ...
 
     @abstractmethod
     def list_documents(self, rental_id: UUID) -> list[InspectionDocuments]: ...

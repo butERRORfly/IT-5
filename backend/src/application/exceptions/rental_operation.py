@@ -25,5 +25,21 @@ class InvalidRentalEventTime(RentalRequestError):
     field = "occurred_at"
 
 
+class ReturnAlreadyRecorded(RentalRequestError):
+    pass
+
+
+class ReturnPickupNotRecorded(RentalRequestError):
+    pass
+
+
+class InvalidReturnEventTime(RentalRequestError):
+    field = "occurred_at"
+
+
+class ReturnMileageBelowPickup(RentalRequestError):
+    field = "mileage"
+
+
 class InspectionDocumentNotFound(RentalRequestError):
     pass

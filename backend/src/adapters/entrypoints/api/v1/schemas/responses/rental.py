@@ -44,7 +44,7 @@ class RentalDetailsResponseSchema(RentalResponseSchema):
     inspections: list[InspectionDocumentsSchema]
 
 
-class PickupResponseSchema(InspectionDocumentsSchema):
+class RentalInspectionResponseSchema(InspectionDocumentsSchema):
     rental_id: UUID
     rental_status: RentalStatus
     car_id: UUID
@@ -53,6 +53,15 @@ class PickupResponseSchema(InspectionDocumentsSchema):
     actual_return_at: datetime | None
     actual_return_location_id: UUID | None
     closed_at: datetime | None
+
+
+class PickupResponseSchema(RentalInspectionResponseSchema):
+    pass
+
+
+class ReturnResponseSchema(RentalInspectionResponseSchema):
+    actual_return_at: datetime
+    actual_return_location_id: UUID
 
 
 EXISTING_RENTAL_RESPONSE = {"model": RentalResponseSchema, "description": "Существующий договор"}

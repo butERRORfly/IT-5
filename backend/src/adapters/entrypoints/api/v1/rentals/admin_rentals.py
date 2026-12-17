@@ -10,17 +10,19 @@ from backend.src.adapters.entrypoints.api.v1.dependencies import (
     get_rental_operation_service,
 )
 from backend.src.adapters.entrypoints.api.v1.rentals.inspection_documents import inspection_document_links
-from backend.src.adapters.entrypoints.api.v1.schemas.requests.rental_operation import PickupRequestSchema
+from backend.src.adapters.entrypoints.api.v1.schemas.requests.rental_operation import PickupRequestSchema, ReturnRequestSchema
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
     ACCESS_FORBIDDEN_RESPONSE,
     AUTHENTICATION_REQUIRED_RESPONSE,
     DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE,
     RENTAL_PICKUP_CONFLICT_RESPONSE,
     RENTAL_PICKUP_NOT_FOUND_RESPONSE,
+    RENTAL_RETURN_CONFLICT_RESPONSE,
+    RENTAL_RETURN_NOT_FOUND_RESPONSE,
     VALIDATION_ERROR_RESPONSE,
 )
-from backend.src.adapters.entrypoints.api.v1.schemas.responses.rental import PickupResponseSchema
-from backend.src.application.services.rental_operation import Pickup, RentalOperationService
+from backend.src.adapters.entrypoints.api.v1.schemas.responses.rental import PickupResponseSchema, ReturnResponseSchema
+from backend.src.application.services.rental_operation import Pickup, RentalOperationService, Return
 from backend.src.domain.user import User
 
 router = APIRouter(prefix="/admin/rentals")
@@ -55,3 +57,41 @@ def pickup_rental(
         actual_return_location_id=rental.actual_return_location_id, closed_at=rental.closed_at,
         **links.model_dump(),
     )
+
+
+@router.post(
+    "/{id}/return",
+    summary="Фактический возврат автомобиля",
+    responses={
+        401: AUTHENTICATION_REQUIRED_RESPONSE,
+        403: ACCESS_FORBIDDEN_RESPONSE,
+        404: RENTAL_RETURN_NOT_FOUND_RESPONSE,
+        409: RENTAL_RETURN_CONFLICT_RESPONSE,
+        422: VALIDATION_ERROR_RESPONSE,
+        503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE,
+    },
+)
+def return_rental(
+        id: UUID,
+        payload: ReturnRequestSchema,
+        request: Request,
+        session: Annotated[tuple[User, UUID], Depends(get_admin_session)],
+        service: Annotated[RentalOperationService, Depends(get_rental_operation_service)],
+) -> ReturnResponseSchema:
+    admin, session_id = session
+    require_csrf(request, session_id)
+    rental, car_status, documents = service.return_car(
+        admin.id, id, Return(**payload.model_dump()), get_registration_storage,
+    )
+    links = inspection_document_links(request, rental.id, documents)
+    return ReturnResponseSchema.model_validate({
+        "rental_id": rental.id,
+        "rental_status": rental.status,
+        "car_id": rental.car_id,
+        "car_status": car_status,
+        "actual_pickup_at": rental.actual_pickup_at,
+        "actual_return_at": rental.actual_return_at,
+        "actual_return_location_id": rental.actual_return_location_id,
+        "closed_at": rental.closed_at,
+        **links.model_dump(),
+    })

@@ -39,11 +39,15 @@ from backend.src.application.exceptions.registration_request import (
 from backend.src.application.exceptions.rental_operation import (
     InspectionDocumentNotFound,
     InvalidRentalEventTime,
+    InvalidReturnEventTime,
     PickupAlreadyRecorded,
     PickupIdentityNotVerified,
     PickupInspectionFailed,
     PickupLocationMismatch,
     RentalPaymentNotConfirmed,
+    ReturnAlreadyRecorded,
+    ReturnMileageBelowPickup,
+    ReturnPickupNotRecorded,
 )
 from backend.src.application.exceptions.rental_request import (
     CarNotFound,
@@ -150,6 +154,10 @@ _RENTAL_REQUEST_ERRORS: dict[type[RentalRequestError], tuple[int, str, str]] = {
     PickupLocationMismatch: (409, "PICKUP_LOCATION_MISMATCH", "Автомобиль не находится в плановой точке выдачи"),
     RentalPaymentNotConfirmed: (409, "PAYMENT_NOT_CONFIRMED", "Для выдачи требуется подтверждённая оплата полной стоимости"),
     InvalidRentalEventTime: (422, "INVALID_EVENT_TIME", "Время выдачи должно быть после оформления договора и не позже текущего времени"),
+    ReturnAlreadyRecorded: (409, "RETURN_ALREADY_RECORDED", "Возврат автомобиля уже зафиксирован"),
+    ReturnPickupNotRecorded: (409, "PICKUP_NOT_RECORDED", "Для возврата необходимы факт выдачи и однозначный осмотр при выдаче"),
+    InvalidReturnEventTime: (422, "INVALID_EVENT_TIME", "Время возврата должно быть не раньше выдачи и не позже текущего времени"),
+    ReturnMileageBelowPickup: (422, "MILEAGE_BELOW_PICKUP", "Пробег при возврате не может быть меньше пробега при выдаче"),
     InspectionDocumentNotFound: (404, "INSPECTION_DOCUMENT_NOT_FOUND", "Вложение осмотра не найдено"),
     PaymentNotFound: (404, "PAYMENT_NOT_FOUND", "Попытка оплаты не найдена"),
     PaymentPending: (409, "PAYMENT_PENDING", "Сначала выполните сверку незавершённой оплаты"),
