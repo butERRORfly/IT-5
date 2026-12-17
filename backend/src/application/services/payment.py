@@ -187,8 +187,17 @@ class PaymentService:
         return payment
 
 
-def get_confirmed_payment(uow: UnitOfWorkABC, rental_id: UUID) -> Payment | None:
-    return uow.payments.get_latest_by_status(rental_id, PaymentStatus.CONFIRMED)
+def get_confirmed_payment(uow: UnitOfWorkABC, rental_id: UUID, *, for_update: bool = False) -> Payment | None:
+    return uow.payments.get_latest_by_status(rental_id, PaymentStatus.CONFIRMED, for_update=for_update)
+
+
+def get_rental_receipt_key(uow: UnitOfWorkABC, rental: Rental, *, for_update: bool = False) -> str | None:
+    if rental.status is not RentalStatus.COMPLETED or rental.closed_at is None:
+        return None
+    payment = get_confirmed_payment(uow, rental.id, for_update=for_update)
+    if payment is None or payment.amount != rental.total_cost:
+        return None
+    return payment.receipt_file_url or None
 
 
 def attach_receipt(uow: UnitOfWorkABC, payment_id: UUID, file_key: str) -> Payment:

@@ -12,6 +12,8 @@ from backend.src.infrastructure.database.models.car_disposal import CarDisposal
 from backend.src.infrastructure.database.models.car_document import CarDocument
 from backend.src.infrastructure.database.models.car_inspection import CarInspection
 from backend.src.infrastructure.database.models.client import Client
+from backend.src.infrastructure.database.models.inspection import Inspection
+from backend.src.infrastructure.database.models.inspection_photo import InspectionPhoto
 from backend.src.infrastructure.database.models.location import Location
 from backend.src.infrastructure.database.models.payment import Payment
 from backend.src.infrastructure.database.models.registration_document import RegistrationDocument

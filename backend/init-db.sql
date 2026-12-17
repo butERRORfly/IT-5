@@ -43,6 +43,31 @@ GRANT SELECT, INSERT, UPDATE (status) ON TABLE public.rental_requests TO :"app_u
 GRANT SELECT, INSERT ON TABLE public.car_documents, public.car_inspections, public.car_disposals TO :"app_user";
 \endif
 
+SELECT to_regclass('public.inspection_photos') IS NOT NULL AS has_rental_inspections
+\gset
+\if :has_rental_inspections
+GRANT UPDATE (actual_pickup_at) ON TABLE public.rentals TO :"app_user";
+GRANT SELECT, INSERT ON TABLE public.inspections, public.inspection_photos TO :"app_user";
+\else
+REVOKE UPDATE (actual_pickup_at) ON TABLE public.rentals FROM :"app_user";
+\endif
+
+SELECT to_regprocedure('public.audit_rental_return()') IS NOT NULL AS has_rental_return_audit
+\gset
+\if :has_rental_return_audit
+GRANT UPDATE (actual_return_at, actual_return_location_id) ON TABLE public.rentals TO :"app_user";
+\else
+REVOKE UPDATE (actual_return_at, actual_return_location_id) ON TABLE public.rentals FROM :"app_user";
+\endif
+
+SELECT to_regprocedure('public.audit_rental_close()') IS NOT NULL AS has_rental_close_audit
+\gset
+\if :has_rental_close_audit
+GRANT UPDATE (closed_at) ON TABLE public.rentals TO :"app_user";
+\else
+REVOKE UPDATE (closed_at) ON TABLE public.rentals FROM :"app_user";
+\endif
+
 GRANT INSERT ON TABLE public.registration_requests, public.registration_documents TO :"app_user";
 GRANT SELECT ON TABLE public.registration_requests, public.registration_documents TO :"app_user";
 GRANT UPDATE (status, reviewed_at, reviewed_by_user_id, rejection_reason)

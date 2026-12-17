@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from uuid import UUID
 
+from backend.src.application.ports.inspection_repository import InspectionRepositoryABC
 from backend.src.application.ports.payment_repository import PaymentRepositoryABC
 from backend.src.application.ports.registration_request_repository import RegistrationRequestRepositoryABC
 from backend.src.application.ports.rental_request_repository import (
@@ -20,6 +21,7 @@ class UnitOfWorkABC(ABC):
     clients: ClientRepositoryABC
     fleet: FleetRepositoryABC
     rentals: RentalRepositoryABC
+    inspections: InspectionRepositoryABC
     payments: PaymentRepositoryABC
     statistics: StatisticsRepositoryABC
     rental_requests: RentalRequestRepositoryABC
@@ -36,6 +38,9 @@ class UnitOfWorkABC(ABC):
 
     @abstractmethod
     def set_rental_cancellation_reason(self, reason: str) -> None: ...
+
+    @abstractmethod
+    def set_rental_resolution_note(self, note: str | None) -> None: ...
 
     @abstractmethod
     def commit(self) -> None: ...
