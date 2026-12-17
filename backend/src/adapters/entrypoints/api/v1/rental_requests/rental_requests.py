@@ -45,6 +45,7 @@ _OWNED_REQUEST_ERRORS = {
 
 @router.post(
     "",
+    summary="Подача заявки на аренду",
     response_model=RentalRequestResponseSchema,
     status_code=201,
     dependencies=[Depends(require_session_csrf)],
@@ -68,7 +69,12 @@ def submit_rental_request(
     )
 
 
-@router.get("/{id}", response_model=RentalRequestResponseSchema, responses=_OWNED_REQUEST_ERRORS)
+@router.get(
+    "/{id}",
+    summary="Карточка заявки на аренду",
+    response_model=RentalRequestResponseSchema,
+    responses=_OWNED_REQUEST_ERRORS,
+)
 def get_rental_request(
         id: UUID,
         client_id: Annotated[UUID, Depends(require_client)],
@@ -79,6 +85,7 @@ def get_rental_request(
 
 @router.post(
     "/{id}/cancel",
+    summary="Отмена заявки на аренду",
     response_model=RentalRequestResponseSchema,
     dependencies=[Depends(require_session_csrf)],
     responses={
@@ -96,6 +103,7 @@ def cancel_rental_request(
 
 @router.post(
     "/{id}/rental",
+    summary="Создание или получение договора по заявке",
     response_model=RentalResponseSchema,
     status_code=201,
     dependencies=[Depends(require_session_csrf)],

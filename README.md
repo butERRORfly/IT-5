@@ -111,4 +111,3 @@ docker compose --env-file backend/.env -f backend/docker-compose.yml up -d --no-
 | Болотов Глеб Антонович    |
 | Смирнов Кирилл Филиппович |
 | Калинин Артем Борисович   |
-

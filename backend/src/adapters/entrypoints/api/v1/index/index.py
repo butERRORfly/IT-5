@@ -9,7 +9,7 @@ from backend.src.domain.user import User
 router = APIRouter()
 
 
-@router.get("/home")
+@router.get("/home", summary="Главная страница сервиса аренды")
 def index(
         request: Request,
         current_user: Annotated[User | None, Depends(get_current_user_or_none)],

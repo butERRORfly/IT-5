@@ -9,6 +9,7 @@ from backend.src.application.ports.rental_request_repository import (
     RentalRepositoryABC,
     RentalRequestRepositoryABC,
 )
+from backend.src.application.ports.statistics_repository import StatisticsRepositoryABC
 from backend.src.application.ports.user_repository import UserRepositoryABC
 from backend.src.application.ports.user_session_repository import UserSessionRepositoryABC
 
@@ -20,6 +21,7 @@ class UnitOfWorkABC(ABC):
     fleet: FleetRepositoryABC
     rentals: RentalRepositoryABC
     payments: PaymentRepositoryABC
+    statistics: StatisticsRepositoryABC
     rental_requests: RentalRequestRepositoryABC
     registration_requests: RegistrationRequestRepositoryABC
 

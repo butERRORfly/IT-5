@@ -27,7 +27,7 @@ from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.domain.car import Car, CarStatus
 from backend.src.domain.files import UploadPurpose
 from backend.src.domain.payment import PaymentStatus
-from backend.src.domain.rental import Rental, RentalContractDetails, RentalStatus, billable_days
+from backend.src.domain.rental import Rental, RentalContractDetails, RentalStatus
 from backend.src.domain.rental_request import RentalRequestStatus
 from backend.src.infrastructure.constants.constants import MAX_DOCUMENT_BYTES, MAX_PRICE, CENT
 
@@ -58,8 +58,7 @@ class RentalService:
             if not rate.is_finite() or not 0 <= rate <= MAX_PRICE:
                 raise InvalidRentalPrice()
 
-            days = billable_days(request.requested_start_at, request.requested_end_at)
-            total_cost = rate * days
+            total_cost = uow.rentals.calculate_cost(rate, request.requested_start_at, request.requested_end_at)
             if total_cost > MAX_PRICE:
                 raise InvalidRentalPrice()
 

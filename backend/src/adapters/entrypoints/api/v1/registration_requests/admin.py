@@ -39,7 +39,7 @@ router = APIRouter(
 )
 
 
-@router.get("")
+@router.get("", summary="Список регистрационных анкет по статусу")
 def list_registration_requests(
         response: Response,
         session: Annotated[tuple[User, UUID], Depends(get_admin_session)],
@@ -55,7 +55,11 @@ def list_registration_requests(
     ]
 
 
-@router.get("/{request_id}", responses={404: REGISTRATION_REQUEST_NOT_FOUND_RESPONSE})
+@router.get(
+    "/{request_id}",
+    summary="Карточка регистрационной анкеты для рассмотрения",
+    responses={404: REGISTRATION_REQUEST_NOT_FOUND_RESPONSE},
+)
 def get_registration_request(
         request_id: UUID,
         response: Response,
@@ -68,6 +72,7 @@ def get_registration_request(
 
 @router.get(
     "/{request_id}/documents/{document_id}",
+    summary="Скачивание документа регистрационной анкеты администратором",
     responses={
         200: FILE_DOWNLOAD_RESPONSE,
         404: REGISTRATION_DOCUMENT_NOT_FOUND_RESPONSE,
@@ -88,6 +93,7 @@ def download_registration_document(
 
 @router.post(
     "/{request_id}/decision",
+    summary="Решение по регистрационной анкете",
     responses={
         404: REGISTRATION_REQUEST_NOT_FOUND_RESPONSE,
         409: REGISTRATION_DECISION_CONFLICT_RESPONSE,

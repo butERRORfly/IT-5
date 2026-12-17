@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.src.infrastructure.database.models.base import Base
@@ -27,4 +27,5 @@ class Car(Base):
             name="ck_cars_status",
         ),
         CheckConstraint("daily_rate >= 0", name="ck_cars_daily_rate"),
+        Index("ix_cars_status_id", "status", "id"),
     )

@@ -10,6 +10,7 @@ from backend.src.application.exceptions.object_storage import ObjectStorageUnava
 from backend.src.application.exceptions.rental_request import ClientApprovalRequired
 from backend.src.application.ports.object_storage_repository import ObjectStorageABC
 from backend.src.application.services.create_upload import CreateUpload
+from backend.src.application.services.fleet import FleetService
 from backend.src.application.services.get_current_user import CurrentUserContext, GetCurrentUser
 from backend.src.application.services.login_user import LoginUser
 from backend.src.application.services.logout_user import LogoutUser
@@ -18,6 +19,7 @@ from backend.src.application.services.register_user import RegisterUser
 from backend.src.application.services.registration_review import RegistrationReviewService
 from backend.src.application.services.rental import RentalService
 from backend.src.application.services.rental_request import RentalRequestService
+from backend.src.application.services.statistics import StatisticsService
 from backend.src.application.services.submit_registration_request import SubmitRegistrationRequest
 from backend.src.core.config import settings
 from backend.src.domain.user import User
@@ -106,11 +108,19 @@ def get_registration_review_service() -> RegistrationReviewService:
     return RegistrationReviewService(SqlAlchemyUnitOfWork(session_factory))
 
 
+def get_statistics_service() -> StatisticsService:
+    return StatisticsService(SqlAlchemyUnitOfWork(session_factory))
+
+
 def get_payment_service() -> PaymentService:
     return PaymentService(
         uow=SqlAlchemyUnitOfWork(session_factory),
         provider=HttpPaymentProvider(settings.payment_provider_url, settings.payment_provider_timeout_seconds),
     )
+
+
+def get_fleet_service() -> FleetService:
+    return FleetService(SqlAlchemyUnitOfWork(session_factory))
 
 
 def get_rental_service() -> RentalService:

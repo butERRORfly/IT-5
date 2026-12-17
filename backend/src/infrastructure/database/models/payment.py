@@ -33,6 +33,11 @@ class Payment(Base):
         ),
         UniqueConstraint("external_transaction_id", name="uq_payments_external_transaction_id"),
         Index("ix_payments_rental_history", "rental_id", "created_at", "id"),
+        Index(
+            "ix_payments_confirmed_at", "confirmed_at",
+            postgresql_include=["rental_id", "amount"],
+            postgresql_where=text("status = 'confirmed'"),
+        ),
         Index("uq_payments_rental_pending", "rental_id", unique=True, postgresql_where=text("status = 'pending'")),
         Index(
             "uq_payments_rental_confirmed", "rental_id",

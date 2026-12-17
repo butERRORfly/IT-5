@@ -11,7 +11,7 @@ from backend.src.application.services.get_current_user import CurrentUserContext
 router = APIRouter(prefix="/auth")
 
 
-@router.get("/me", responses={401: AUTHENTICATION_REQUIRED_RESPONSE})
+@router.get("/me", summary="Текущий пользователь и его права", responses={401: AUTHENTICATION_REQUIRED_RESPONSE})
 def read_current_user(
         response: Response,
         context: Annotated[CurrentUserContext, Depends(get_required_user_context)],

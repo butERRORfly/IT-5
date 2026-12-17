@@ -45,7 +45,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Имитатор оплаты", lifespan=lifespan)
 
 
-@app.post("/payments", response_model=PaymentResultSchema)
+@app.post("/payments", summary="Обработка платёжного поручения имитатором", response_model=PaymentResultSchema)
 def submit_payment(order: PaymentOrderSchema) -> PaymentResultSchema:
     with closing(connect(PAYMENT_SIMULATOR_DB_PATH)) as database, database:
         database.execute("BEGIN IMMEDIATE")
@@ -70,7 +70,7 @@ def submit_payment(order: PaymentOrderSchema) -> PaymentResultSchema:
     return result
 
 
-@app.get("/payments/{attempt_id}", response_model=PaymentResultSchema)
+@app.get("/payments/{attempt_id}", summary="Результат операции в имитаторе", response_model=PaymentResultSchema)
 def get_payment(attempt_id: UUID) -> PaymentResultSchema:
     with closing(connect(PAYMENT_SIMULATOR_DB_PATH)) as database:
         result = _get_result(database, attempt_id)

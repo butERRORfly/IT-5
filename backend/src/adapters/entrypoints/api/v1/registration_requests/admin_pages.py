@@ -15,7 +15,7 @@ router = APIRouter(prefix="/admin/review/registration-requests", include_in_sche
 
 
 
-@router.get("")
+@router.get("", summary="Страница очереди регистрационных анкет")
 def registration_queue_page(
         request: Request,
         session: Annotated[tuple[User, UUID], Depends(get_admin_session)],
@@ -36,7 +36,7 @@ def registration_queue_page(
     )
 
 
-@router.get("/{request_id}")
+@router.get("/{request_id}", summary="Страница рассмотрения регистрационной анкеты")
 def registration_review_page(
         request_id: UUID,
         request: Request,

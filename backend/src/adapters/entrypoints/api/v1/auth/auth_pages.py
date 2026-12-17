@@ -18,7 +18,7 @@ from backend.src.domain.user import User
 router = APIRouter(include_in_schema=False)
 
 
-@router.get("/auth/login")
+@router.get("/auth/login", summary="Страница входа")
 def login_page(
         request: Request,
         current_user: Annotated[User | None, Depends(get_current_user_or_none)],
@@ -33,7 +33,7 @@ def login_page(
     )
 
 
-@router.get("/auth/register")
+@router.get("/auth/register", summary="Страница регистрации")
 def registration_page(
         request: Request,
         current_user: Annotated[User | None, Depends(get_current_user_or_none)],
@@ -43,7 +43,7 @@ def registration_page(
     return render_page(request, "auth/registration.html", current_user)
 
 
-@router.get("/users/profile")
+@router.get("/users/profile", summary="Страница профиля пользователя")
 def profile_page(
         request: Request,
         current_session: Annotated[tuple[User, UUID] | None, Depends(get_current_session_or_none)],

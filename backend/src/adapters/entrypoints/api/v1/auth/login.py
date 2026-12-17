@@ -30,6 +30,7 @@ router = APIRouter(prefix="/auth")
 
 @router.post(
     "/login",
+    summary="Вход в учётную запись",
     response_model=UserLoginResponseSchema,
     status_code=200,
     responses={

@@ -25,6 +25,7 @@ _REGISTRATION_PURPOSES = frozenset({UploadPurpose.PASSPORT, UploadPurpose.DRIVER
 
 @router.post(
     "",
+    summary="Временная загрузка файла",
     status_code=201,
     responses={
         401: AUTHENTICATION_REQUIRED_RESPONSE,

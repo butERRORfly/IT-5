@@ -27,6 +27,7 @@ router = APIRouter(prefix="/rentals/{id}/payments")
 
 @router.post(
     "",
+    summary="Создание или возврат текущей попытки оплаты",
     response_model=PaymentResponseSchema,
     status_code=201,
     dependencies=[Depends(require_session_csrf)],
@@ -49,7 +50,12 @@ def create_payment(
     return payment
 
 
-@router.get("", response_model=list[PaymentResponseSchema], responses=PAYMENT_ERROR_RESPONSES)
+@router.get(
+    "",
+    summary="История попыток оплаты договора",
+    response_model=list[PaymentResponseSchema],
+    responses=PAYMENT_ERROR_RESPONSES,
+)
 def list_payments(
         id: UUID,
         current: Annotated[CurrentUserContext, Depends(get_required_user_context)],
@@ -60,6 +66,7 @@ def list_payments(
 
 @router.post(
     "/{payment_id}/reconcile",
+    summary="Сверка результата попытки оплаты",
     response_model=PaymentResponseSchema,
     dependencies=[Depends(require_session_csrf)],
     responses={

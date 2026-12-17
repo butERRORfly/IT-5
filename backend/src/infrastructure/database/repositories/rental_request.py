@@ -2,22 +2,18 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.src.application.ports.rental_request_repository import (
     ClientRepositoryABC,
-    FleetRepositoryABC,
     RentalRepositoryABC,
     RentalRequestRepositoryABC,
 )
-from backend.src.domain.car import Car, CarStatus
 from backend.src.domain.registration_request import RegistrationRequest as DomainRegistrationRequest
 from backend.src.domain.rental import Rental as RentalEntity
 from backend.src.domain.rental import RentalContractDetails, RentalStatus
 from backend.src.domain.rental_request import RentalRequest, RentalRequestStatus
 from backend.src.infrastructure.database.models.client import Client
-from backend.src.infrastructure.database.models.location import Location
 from backend.src.infrastructure.database.models.rental import Rental
 from backend.src.infrastructure.database.models.rental_request import (
     RentalRequest as RentalRequestModel,
@@ -26,13 +22,12 @@ from backend.src.infrastructure.database.statements.rental_request import (
     approved_client_id_statement,
     cancel_rental_statement,
     confirm_rental_statement,
-    car_daily_rate_statement,
     owned_rental_request_statement,
     rental_by_id_statement,
     rental_by_request_id_statement,
-    rental_car_statement,
     rental_contract_details_statement,
     rental_contract_file_key_statement,
+    rental_cost_statement,
     rental_exists_for_request_statement,
     rental_overlap_statement,
     reserve_rental_statement,
@@ -60,26 +55,6 @@ class PostgresClientRepository(ClientRepositoryABC):
                 created_at=created_at,
             )
         )
-
-
-class PostgresFleetRepository(FleetRepositoryABC):
-    def __init__(self, session: Session) -> None:
-        self._session = session
-
-    def get_daily_rate(self, car_id: UUID) -> Decimal | None:
-        statement = car_daily_rate_statement(car_id)
-        return self._session.scalars(statement).one_or_none()
-
-    def get_car(self, car_id: UUID, *, for_update: bool = False) -> Car | None:
-        statement = rental_car_statement(car_id, for_update=for_update)
-        car = self._session.execute(statement).one_or_none()
-        if car is None:
-            return None
-        return Car(status=CarStatus(car.status), current_location_id=car.current_location_id)
-
-    def get_existing_location_ids(self, location_ids: set[UUID]) -> set[UUID]:
-        statement = select(Location.id).where(Location.id.in_(location_ids))
-        return set(self._session.scalars(statement))
 
 
 class PostgresRentalRepository(RentalRepositoryABC):
@@ -157,6 +132,9 @@ class PostgresRentalRepository(RentalRepositoryABC):
 
     def mark_cancelled(self, rental_id: UUID) -> None:
         self._session.execute(cancel_rental_statement(rental_id))
+
+    def calculate_cost(self, rate: Decimal, start_at: datetime, end_at: datetime) -> Decimal:
+        return self._session.execute(rental_cost_statement(rate, start_at, end_at)).scalar_one()
 
     def has_overlap(
         self, car_id: UUID, start_at: datetime, end_at: datetime, *, exclude_id: UUID | None = None,

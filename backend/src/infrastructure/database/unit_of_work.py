@@ -6,14 +6,15 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.infrastructure.database.errors import map_integrity_error
+from backend.src.infrastructure.database.repositories.fleet import PostgresFleetRepository
 from backend.src.infrastructure.database.repositories.payment import PostgresPaymentRepository
 from backend.src.infrastructure.database.repositories.registration_request import PostgresRegistrationRequestRepository
 from backend.src.infrastructure.database.repositories.rental_request import (
     PostgresClientRepository,
-    PostgresFleetRepository,
     PostgresRentalRepository,
     PostgresRentalRequestRepository,
 )
+from backend.src.infrastructure.database.repositories.statistics import PostgresStatisticsRepository
 from backend.src.infrastructure.database.repositories.user import PostgresUserRepository
 from backend.src.infrastructure.database.repositories.user_session import (
     PostgresUserSessionRepositoryABC,
@@ -40,6 +41,7 @@ class SqlAlchemyUnitOfWork(UnitOfWorkABC):
         self.fleet = PostgresFleetRepository(session)
         self.rentals = PostgresRentalRepository(session)
         self.payments = PostgresPaymentRepository(session)
+        self.statistics = PostgresStatisticsRepository(session)
         self.rental_requests = PostgresRentalRequestRepository(session)
         self.registration_requests = PostgresRegistrationRequestRepository(session)
         return self
