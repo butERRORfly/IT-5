@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from backend.src.adapters.entrypoints.api.v1 import statistics
+from backend.src.adapters.entrypoints.api.v1.statistics import statistics
 from backend.src.adapters.entrypoints.api.v1.fleet import fleet
 from backend.src.adapters.entrypoints.api.v1.payments import payments
 from backend.src.adapters.entrypoints.api.v1.files import uploads
