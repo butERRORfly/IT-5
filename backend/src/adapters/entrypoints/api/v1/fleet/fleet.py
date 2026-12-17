@@ -20,10 +20,10 @@ from backend.src.adapters.entrypoints.api.v1.schemas.requests.fleet import (
     CarUpdateSchema,
 )
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
-    ACCESS_FORBIDDEN_RESPONSE,
-    AUTHENTICATION_REQUIRED_RESPONSE,
     DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE,
-    ApiErrorSchema,
+    FLEET_AUTH_ERROR_RESPONSES,
+    FLEET_CONFLICT_RESPONSE,
+    FLEET_NOT_FOUND_RESPONSE,
     VALIDATION_ERROR_RESPONSE,
 )
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.fleet import (
@@ -39,14 +39,10 @@ from backend.src.application.services.fleet import CarDocumentUpload, FleetServi
 from backend.src.domain import fleet
 from backend.src.domain.user import User
 
-_AUTH_ERRORS = {401: AUTHENTICATION_REQUIRED_RESPONSE, 403: ACCESS_FORBIDDEN_RESPONSE}
-_NOT_FOUND = {"model": ApiErrorSchema, "description": "Автомобиль, локация или документ не найдены"}
-_CONFLICT = {"model": ApiErrorSchema, "description": "Дубликат или конфликт с текущим состоянием автопарка"}
-
-router = APIRouter(responses=_AUTH_ERRORS)
+router = APIRouter(responses=FLEET_AUTH_ERROR_RESPONSES)
 admin_router = APIRouter(
     prefix="/admin/cars",
-    responses={**_AUTH_ERRORS, 422: VALIDATION_ERROR_RESPONSE},
+    responses={**FLEET_AUTH_ERROR_RESPONSES, 422: VALIDATION_ERROR_RESPONSE},
 )
 
 
@@ -77,7 +73,7 @@ def list_admin_cars(
     })
 
 
-@admin_router.get("/{id}", responses={404: _NOT_FOUND})
+@admin_router.get("/{id}", responses={404: FLEET_NOT_FOUND_RESPONSE})
 def get_admin_car(
         id: UUID,
         session: Annotated[tuple[User, UUID], Depends(get_admin_session)],
@@ -91,7 +87,7 @@ def get_admin_car(
 
 @admin_router.post(
     "", status_code=201,
-    responses={404: _NOT_FOUND, 409: _CONFLICT, 503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE},
+    responses={404: FLEET_NOT_FOUND_RESPONSE, 409: FLEET_CONFLICT_RESPONSE, 503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE},
 )
 def register_car(
         payload: CarCreateSchema,
@@ -110,7 +106,7 @@ def register_car(
     return CarWithDocumentsSchema.model_validate({**asdict(car), "documents": documents})
 
 
-@admin_router.patch("/{id}", responses={404: _NOT_FOUND, 409: _CONFLICT})
+@admin_router.patch("/{id}", responses={404: FLEET_NOT_FOUND_RESPONSE, 409: FLEET_CONFLICT_RESPONSE})
 def edit_car(
         id: UUID,
         payload: CarUpdateSchema,
@@ -126,7 +122,7 @@ def edit_car(
 
 @admin_router.post(
     "/{id}/inspections", status_code=201,
-    responses={404: _NOT_FOUND, 409: _CONFLICT, 503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE},
+    responses={404: FLEET_NOT_FOUND_RESPONSE, 409: FLEET_CONFLICT_RESPONSE, 503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE},
 )
 def inspect_car(
         id: UUID,
@@ -151,7 +147,7 @@ def inspect_car(
 
 @admin_router.post(
     "/{id}/disposal", status_code=201,
-    responses={404: _NOT_FOUND, 409: _CONFLICT, 503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE},
+    responses={404: FLEET_NOT_FOUND_RESPONSE, 409: FLEET_CONFLICT_RESPONSE, 503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE},
 )
 def dispose_car(
         id: UUID,
@@ -174,7 +170,7 @@ def dispose_car(
 
 @admin_router.get(
     "/{id}/documents/{file_type}/{record_id}", response_class=Response,
-    responses={200: FILE_DOWNLOAD_RESPONSE, 404: _NOT_FOUND, 503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE},
+    responses={200: FILE_DOWNLOAD_RESPONSE, 404: FLEET_NOT_FOUND_RESPONSE, 503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE},
 )
 def download_fleet_file(
         id: UUID,

@@ -109,7 +109,7 @@ class FleetService:
                 uow.fleet.add_car(car)
                 for document in attached:
                     uow.fleet.add_document(document)
-                # Retain files if COMMIT has an uncertain outcome.
+
                 cleanup.pop_all()
                 uow.commit()
                 return car, attached

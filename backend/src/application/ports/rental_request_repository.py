@@ -28,7 +28,6 @@ class FleetRepositoryABC(ABC):
     @abstractmethod
     def get_existing_location_ids(self, location_ids: set[UUID]) -> set[UUID]: ...
 
-
     @abstractmethod
     def get_card(self, car_id: UUID, *, for_update: bool = False) -> fleet.FleetCar | None: ...
 
@@ -87,7 +86,7 @@ class RentalRepositoryABC(ABC):
 
     @abstractmethod
     def get_by_id(
-        self, rental_id: UUID, *, client_id: UUID | None = None, for_update: bool = False,
+            self, rental_id: UUID, *, client_id: UUID | None = None, for_update: bool = False,
     ) -> Rental | None: ...
 
     @abstractmethod
@@ -107,7 +106,7 @@ class RentalRepositoryABC(ABC):
 
     @abstractmethod
     def has_overlap(
-        self, car_id: UUID, start_at: datetime, end_at: datetime, *, exclude_id: UUID | None = None,
+            self, car_id: UUID, start_at: datetime, end_at: datetime, *, exclude_id: UUID | None = None,
     ) -> bool: ...
 
     @abstractmethod
@@ -120,7 +119,7 @@ class RentalRequestRepositoryABC(ABC):
 
     @abstractmethod
     def get_owned(
-        self, request_id: UUID, client_id: UUID, *, for_update: bool = False
+            self, request_id: UUID, client_id: UUID, *, for_update: bool = False
     ) -> RentalRequest | None: ...
 
     @abstractmethod
