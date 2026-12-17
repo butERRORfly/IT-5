@@ -59,3 +59,6 @@ REGISTRATION_REQUEST_NOT_FOUND_RESPONSE = _describe_error("Анкета не н�
 REGISTRATION_DOCUMENT_NOT_FOUND_RESPONSE = _describe_error("Документ не найден")
 REGISTRATION_DECISION_CONFLICT_RESPONSE = _describe_error("Решение уже принято или найден дубликат профиля")
 RENTAL_CONTRACT_UNAVAILABLE_RESPONSE = _describe_error("Договор недоступен для скачивания")
+RENTAL_PICKUP_NOT_FOUND_RESPONSE = _describe_error("Договор, автомобиль или загрузка не найдены")
+RENTAL_PICKUP_CONFLICT_RESPONSE = _describe_error("Выдача уже зафиксирована или её условия не выполнены")
+INSPECTION_DOCUMENT_NOT_FOUND_RESPONSE = _describe_error("Договор или вложение осмотра не найдены")

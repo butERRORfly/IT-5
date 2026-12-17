@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.src.domain.car import CarStatus
+from backend.src.domain.inspection import InspectionType
 from backend.src.domain.rental import RentalStatus
 
 
@@ -26,6 +28,28 @@ class RentalResponseSchema(BaseModel):
     created_at: datetime
     signed_at: datetime | None
     actual_pickup_at: datetime | None
+    actual_return_at: datetime | None
+    actual_return_location_id: UUID | None
+    closed_at: datetime | None
+
+
+class InspectionDocumentsSchema(BaseModel):
+    inspection_id: UUID
+    inspection_type: InspectionType
+    act_url: str | None
+    photo_urls: list[str]
+
+
+class RentalDetailsResponseSchema(RentalResponseSchema):
+    inspections: list[InspectionDocumentsSchema]
+
+
+class PickupResponseSchema(InspectionDocumentsSchema):
+    rental_id: UUID
+    rental_status: RentalStatus
+    car_id: UUID
+    car_status: CarStatus
+    actual_pickup_at: datetime
     actual_return_at: datetime | None
     actual_return_location_id: UUID | None
     closed_at: datetime | None

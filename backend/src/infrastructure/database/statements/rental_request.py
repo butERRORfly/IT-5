@@ -144,5 +144,11 @@ def confirm_rental_statement(rental_id: UUID) -> Update:
     return update(Rental).where(Rental.id == rental_id).values(status=RentalStatus.CONFIRMED.value)
 
 
+def pickup_rental_statement(rental_id: UUID, occurred_at: datetime) -> Update:
+    return update(Rental).where(Rental.id == rental_id).values(
+        status=RentalStatus.ACTIVE.value, actual_pickup_at=occurred_at,
+    )
+
+
 def cancel_rental_statement(rental_id: UUID) -> Update:
     return update(Rental).where(Rental.id == rental_id).values(status=RentalStatus.CANCELLED.value)

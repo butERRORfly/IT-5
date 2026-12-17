@@ -18,6 +18,7 @@ from backend.src.application.services.payment import PaymentService
 from backend.src.application.services.register_user import RegisterUser
 from backend.src.application.services.registration_review import RegistrationReviewService
 from backend.src.application.services.rental import RentalService
+from backend.src.application.services.rental_operation import RentalOperationService
 from backend.src.application.services.rental_request import RentalRequestService
 from backend.src.application.services.statistics import StatisticsService
 from backend.src.application.services.submit_registration_request import SubmitRegistrationRequest
@@ -132,6 +133,10 @@ def get_rental_service() -> RentalService:
 
 def get_rental_request_service() -> RentalRequestService:
     return RentalRequestService(SqlAlchemyUnitOfWork(session_factory))
+
+
+def get_rental_operation_service() -> RentalOperationService:
+    return RentalOperationService(SqlAlchemyUnitOfWork(session_factory))
 
 
 def get_registration_storage() -> S3ObjectStorage:

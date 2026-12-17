@@ -21,6 +21,7 @@ from backend.src.application.exceptions.rental_request import (
 from backend.src.application.exceptions.upload import UploadNotFound
 from backend.src.application.ports.object_storage_repository import ObjectStorageABC
 from backend.src.application.ports.rental_contract_renderer import RentalContractRendererABC
+from backend.src.application.services.client_access import get_accessible_rental
 from backend.src.application.services.file_storage import PDF_MEDIA_TYPE, prepare_upload, upload_content_type
 from backend.src.application.services.get_current_user import CurrentUserContext
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
@@ -229,8 +230,7 @@ class RentalService:
     def _get_accessible_rental(
             self, uow: UnitOfWorkABC, current: CurrentUserContext, rental_id: UUID,
     ) -> Rental:
-        client_id = None if "admin" in current.roles else self._require_client_id(current)
-        return self._get_rental(uow, rental_id, client_id)
+        return get_accessible_rental(uow, rental_id, current.client_id, current.roles)
 
     @staticmethod
     def _require_client_id(current: CurrentUserContext) -> UUID:
