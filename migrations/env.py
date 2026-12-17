@@ -8,6 +8,9 @@ from sqlalchemy.engine import URL
 from backend.src.infrastructure.database.models.audit_log import AuditLog
 from backend.src.infrastructure.database.models.base import Base
 from backend.src.infrastructure.database.models.car import Car
+from backend.src.infrastructure.database.models.car_disposal import CarDisposal
+from backend.src.infrastructure.database.models.car_document import CarDocument
+from backend.src.infrastructure.database.models.car_inspection import CarInspection
 from backend.src.infrastructure.database.models.client import Client
 from backend.src.infrastructure.database.models.location import Location
 from backend.src.infrastructure.database.models.payment import Payment

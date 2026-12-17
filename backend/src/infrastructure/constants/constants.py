@@ -5,6 +5,7 @@ from decimal import Decimal
 from os import environ
 from pathlib import Path
 
+from backend.src.application.exceptions.fleet import CarAlreadyDisposed, PlateAlreadyExists, VinAlreadyExists
 from backend.src.application.exceptions.payment import ExternalPaymentAlreadyUsed
 from backend.src.application.exceptions.registration_request import (
     ClientDocumentAlreadyRegistered,
@@ -18,6 +19,9 @@ SESSION_COOKIE_NAME = "session"
 RESPONSE_PATH_API = "/api/v1"
 
 UNIQUE_VIOLATIONS: dict[tuple[str, str], tuple[type[Exception], str]] = {
+    ("cars", "cars_vin_key"): (VinAlreadyExists, "VIN уже существует"),
+    ("cars", "cars_license_plate_key"): (PlateAlreadyExists, "Государственный номер уже используется"),
+    ("car_disposals", "car_disposals_car_id_key"): (CarAlreadyDisposed, "Выбытие уже оформлено"),
     ("payments", "uq_payments_external_transaction_id"): (
         ExternalPaymentAlreadyUsed, "Внешний идентификатор операции уже использован",
     ),
@@ -64,6 +68,13 @@ AUTHENTICATION_REQUIRED_DESCRIPTION = "Требуется активная се�
 ACCESS_FORBIDDEN_DESCRIPTION = "Доступ запрещён"
 RENTAL_NOT_FOUND_DESCRIPTION = "Договор аренды не найден"
 VALIDATION_ERROR_DESCRIPTION = "Ошибка валидации запроса"
+
+FLEET_AUTH_ERROR_DESCRIPTIONS = {
+    401: AUTHENTICATION_REQUIRED_DESCRIPTION,
+    403: ACCESS_FORBIDDEN_DESCRIPTION,
+}
+FLEET_NOT_FOUND_DESCRIPTION = "Автомобиль, локация или документ не найдены"
+FLEET_CONFLICT_DESCRIPTION = "Дубликат или конфликт с текущим состоянием автопарка"
 
 PAYMENT_ERROR_DESCRIPTIONS = {
     401: AUTHENTICATION_REQUIRED_DESCRIPTION,
