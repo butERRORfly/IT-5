@@ -156,5 +156,11 @@ def return_rental_statement(rental_id: UUID, occurred_at: datetime, location_id:
     )
 
 
+def complete_rental_statement(rental_id: UUID, closed_at: datetime) -> Update:
+    return update(Rental).where(Rental.id == rental_id).values(
+        status=RentalStatus.COMPLETED.value, closed_at=closed_at,
+    )
+
+
 def cancel_rental_statement(rental_id: UUID) -> Update:
     return update(Rental).where(Rental.id == rental_id).values(status=RentalStatus.CANCELLED.value)

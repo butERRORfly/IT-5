@@ -40,3 +40,13 @@ class PickupRequestSchema(InspectionRequestSchema):
 
 class ReturnRequestSchema(InspectionRequestSchema):
     actual_return_location_id: UUID
+
+
+class CloseRentalRequestSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    discrepancies_resolved: StrictBool = Field(description="Подтверждение сверки при первом закрытии")
+    resolution_note: Description | None = Field(
+        default=None,
+        description="Пояснение при просрочке, возврате в другую локацию или неудовлетворительном осмотре",
+    )

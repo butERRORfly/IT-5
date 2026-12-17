@@ -24,8 +24,8 @@ def inspection_stage_exists_statement(rental_id: UUID, inspection_type: inspecti
     return select(matching.exists())
 
 
-def inspection_stage_mileage_statement(rental_id: UUID, inspection_type: inspection.InspectionType, inspected_at: datetime):
-    return select(Inspection.mileage).where(
+def inspection_stage_statement(rental_id: UUID, inspection_type: inspection.InspectionType, inspected_at: datetime):
+    return select(Inspection).where(
         Inspection.rental_id == rental_id, Inspection.inspection_type == inspection_type,
         Inspection.inspected_at == inspected_at,
     ).limit(2)

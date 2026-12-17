@@ -43,3 +43,19 @@ class ReturnMileageBelowPickup(RentalRequestError):
 
 class InspectionDocumentNotFound(RentalRequestError):
     pass
+
+
+class RentalReturnNotRecorded(RentalRequestError):
+    pass
+
+
+class RentalDiscrepanciesUnresolved(RentalRequestError):
+    field = "discrepancies_resolved"
+
+
+class RentalResolutionNoteRequired(RentalRequestError):
+    field = "resolution_note"
+
+
+class RentalReceiptNotFound(RentalRequestError):
+    pass

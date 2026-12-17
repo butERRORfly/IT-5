@@ -63,6 +63,9 @@ class SqlAlchemyUnitOfWork(UnitOfWorkABC):
     def set_rental_cancellation_reason(self, reason: str) -> None:
         self._active_session.execute(select(func.set_config("app.rental_cancellation_reason", reason, True)))
 
+    def set_rental_resolution_note(self, note: str | None) -> None:
+        self._active_session.execute(select(func.set_config("app.rental_resolution_note", note or "", True)))
+
     def commit(self) -> None:
         try:
             self._active_session.commit()

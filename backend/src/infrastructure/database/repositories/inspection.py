@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from backend.src.application.ports.inspection_repository import InspectionRepositoryABC
+from backend.src.domain.fleet import CarInspectionResult
 from backend.src.domain.inspection import Inspection, InspectionDocuments, InspectionPhoto, InspectionType
 from backend.src.infrastructure.database.statements.inspection import (
     create_inspection_photos_statement,
@@ -14,7 +15,7 @@ from backend.src.infrastructure.database.statements.inspection import (
     inspection_documents_statement,
     inspection_photo_key_statement,
     inspection_stage_exists_statement,
-    inspection_stage_mileage_statement,
+    inspection_stage_statement,
 )
 
 
@@ -30,12 +31,17 @@ class PostgresInspectionRepository(InspectionRepositoryABC):
         statement = inspection_stage_exists_statement(rental_id, inspection_type)
         return self._session.execute(statement).scalar_one()
 
-    def get_stage_mileage(
+    def get_stage(
             self, rental_id: UUID, inspection_type: InspectionType, inspected_at: datetime,
-    ) -> int | None:
-        statement = inspection_stage_mileage_statement(rental_id, inspection_type, inspected_at)
-        mileages = self._session.scalars(statement).all()
-        return mileages[0] if len(mileages) == 1 else None
+    ) -> Inspection | None:
+        rows = self._session.scalars(inspection_stage_statement(rental_id, inspection_type, inspected_at)).all()
+        if len(rows) != 1:
+            return None
+        row = rows[0]
+        return Inspection(
+            row.id, row.rental_id, InspectionType(row.inspection_type), row.inspected_at,
+            row.mileage, row.condition_description, CarInspectionResult(row.result), row.act_file_url,
+        )
 
     def list_documents(self, rental_id: UUID) -> list[InspectionDocuments]:
         rows = self._session.execute(inspection_documents_statement(rental_id))

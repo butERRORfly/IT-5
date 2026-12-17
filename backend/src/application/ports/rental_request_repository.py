@@ -111,6 +111,9 @@ class RentalRepositoryABC(ABC):
     def mark_returned(self, rental_id: UUID, occurred_at: datetime, location_id: UUID) -> None: ...
 
     @abstractmethod
+    def mark_completed(self, rental_id: UUID, closed_at: datetime) -> None: ...
+
+    @abstractmethod
     def mark_cancelled(self, rental_id: UUID) -> None: ...
 
     @abstractmethod

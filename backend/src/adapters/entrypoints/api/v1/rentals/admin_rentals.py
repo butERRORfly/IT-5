@@ -7,21 +7,33 @@ from backend.src.adapters.entrypoints.api.v1.auth.csrf import require_csrf
 from backend.src.adapters.entrypoints.api.v1.dependencies import (
     get_admin_session,
     get_registration_storage,
+    get_rental_closing_service,
     get_rental_operation_service,
 )
 from backend.src.adapters.entrypoints.api.v1.rentals.inspection_documents import inspection_document_links
-from backend.src.adapters.entrypoints.api.v1.schemas.requests.rental_operation import PickupRequestSchema, ReturnRequestSchema
+from backend.src.adapters.entrypoints.api.v1.schemas.requests.rental_operation import (
+    CloseRentalRequestSchema,
+    PickupRequestSchema,
+    ReturnRequestSchema,
+)
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
     ACCESS_FORBIDDEN_RESPONSE,
     AUTHENTICATION_REQUIRED_RESPONSE,
     DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE,
+    RENTAL_CLOSE_CONFLICT_RESPONSE,
+    RENTAL_CLOSE_NOT_FOUND_RESPONSE,
     RENTAL_PICKUP_CONFLICT_RESPONSE,
     RENTAL_PICKUP_NOT_FOUND_RESPONSE,
     RENTAL_RETURN_CONFLICT_RESPONSE,
     RENTAL_RETURN_NOT_FOUND_RESPONSE,
     VALIDATION_ERROR_RESPONSE,
 )
-from backend.src.adapters.entrypoints.api.v1.schemas.responses.rental import PickupResponseSchema, ReturnResponseSchema
+from backend.src.adapters.entrypoints.api.v1.schemas.responses.rental import (
+    CloseRentalResponseSchema,
+    PickupResponseSchema,
+    ReturnResponseSchema,
+)
+from backend.src.application.services.rental_closing import RentalClosingService
 from backend.src.application.services.rental_operation import Pickup, RentalOperationService, Return
 from backend.src.domain.user import User
 
@@ -94,4 +106,41 @@ def return_rental(
         "actual_return_location_id": rental.actual_return_location_id,
         "closed_at": rental.closed_at,
         **links.model_dump(),
+    })
+
+
+@router.post(
+    "/{id}/close",
+    summary="Закрытие договора аренды и формирование PDF-квитанции",
+    responses={
+        401: AUTHENTICATION_REQUIRED_RESPONSE,
+        403: ACCESS_FORBIDDEN_RESPONSE,
+        404: RENTAL_CLOSE_NOT_FOUND_RESPONSE,
+        409: RENTAL_CLOSE_CONFLICT_RESPONSE,
+        422: VALIDATION_ERROR_RESPONSE,
+        503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE,
+    },
+)
+def close_rental(
+        id: UUID,
+        payload: CloseRentalRequestSchema,
+        request: Request,
+        session: Annotated[tuple[User, UUID], Depends(get_admin_session)],
+        service: Annotated[RentalClosingService, Depends(get_rental_closing_service)],
+) -> CloseRentalResponseSchema:
+    admin, session_id = session
+    require_csrf(request, session_id)
+    rental, car_status = service.close(
+        admin.id, id, payload.discrepancies_resolved, payload.resolution_note, get_registration_storage,
+    )
+    return CloseRentalResponseSchema.model_validate({
+        "rental_id": rental.id,
+        "rental_status": rental.status,
+        "car_id": rental.car_id,
+        "car_status": car_status,
+        "actual_pickup_at": rental.actual_pickup_at,
+        "actual_return_at": rental.actual_return_at,
+        "actual_return_location_id": rental.actual_return_location_id,
+        "closed_at": rental.closed_at,
+        "receipt_url": request.url_for("download_rental_receipt", id=str(rental.id)).path,
     })

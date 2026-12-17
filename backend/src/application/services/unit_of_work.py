@@ -40,6 +40,9 @@ class UnitOfWorkABC(ABC):
     def set_rental_cancellation_reason(self, reason: str) -> None: ...
 
     @abstractmethod
+    def set_rental_resolution_note(self, note: str | None) -> None: ...
+
+    @abstractmethod
     def commit(self) -> None: ...
 
     @abstractmethod

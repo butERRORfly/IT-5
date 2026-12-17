@@ -1,8 +1,8 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 from backend.src.domain.car import CarStatus
 from backend.src.domain.inspection import InspectionType
@@ -42,6 +42,7 @@ class InspectionDocumentsSchema(BaseModel):
 
 class RentalDetailsResponseSchema(RentalResponseSchema):
     inspections: list[InspectionDocumentsSchema]
+    receipt_url: str | None
 
 
 class RentalInspectionResponseSchema(InspectionDocumentsSchema):
@@ -62,6 +63,23 @@ class PickupResponseSchema(RentalInspectionResponseSchema):
 class ReturnResponseSchema(RentalInspectionResponseSchema):
     actual_return_at: datetime
     actual_return_location_id: UUID
+
+
+class CloseRentalResponseSchema(BaseModel):
+    rental_id: UUID
+    rental_status: RentalStatus
+    car_id: UUID
+    car_status: CarStatus
+    actual_pickup_at: datetime | None
+    actual_return_at: datetime | None
+    actual_return_location_id: UUID | None
+    closed_at: AwareDatetime
+    receipt_url: str
+
+    @field_validator("closed_at")
+    @classmethod
+    def normalize_closed_at(cls, value: datetime) -> datetime:
+        return value.astimezone(UTC)
 
 
 EXISTING_RENTAL_RESPONSE = {"model": RentalResponseSchema, "description": "Существующий договор"}

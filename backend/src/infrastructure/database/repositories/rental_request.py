@@ -21,6 +21,7 @@ from backend.src.infrastructure.database.models.rental_request import (
 from backend.src.infrastructure.database.statements.rental_request import (
     approved_client_id_statement,
     cancel_rental_statement,
+    complete_rental_statement,
     confirm_rental_statement,
     owned_rental_request_statement,
     pickup_rental_statement,
@@ -137,6 +138,9 @@ class PostgresRentalRepository(RentalRepositoryABC):
 
     def mark_returned(self, rental_id: UUID, occurred_at: datetime, location_id: UUID) -> None:
         self._session.execute(return_rental_statement(rental_id, occurred_at, location_id))
+
+    def mark_completed(self, rental_id: UUID, closed_at: datetime) -> None:
+        self._session.execute(complete_rental_statement(rental_id, closed_at))
 
     def mark_cancelled(self, rental_id: UUID) -> None:
         self._session.execute(cancel_rental_statement(rental_id))

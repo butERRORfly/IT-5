@@ -60,6 +60,14 @@ GRANT UPDATE (actual_return_at, actual_return_location_id) ON TABLE public.renta
 REVOKE UPDATE (actual_return_at, actual_return_location_id) ON TABLE public.rentals FROM :"app_user";
 \endif
 
+SELECT to_regprocedure('public.audit_rental_close()') IS NOT NULL AS has_rental_close_audit
+\gset
+\if :has_rental_close_audit
+GRANT UPDATE (closed_at) ON TABLE public.rentals TO :"app_user";
+\else
+REVOKE UPDATE (closed_at) ON TABLE public.rentals FROM :"app_user";
+\endif
+
 GRANT INSERT ON TABLE public.registration_requests, public.registration_documents TO :"app_user";
 GRANT SELECT ON TABLE public.registration_requests, public.registration_documents TO :"app_user";
 GRANT UPDATE (status, reviewed_at, reviewed_by_user_id, rejection_reason)

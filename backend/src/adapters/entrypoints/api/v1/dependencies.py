@@ -18,6 +18,7 @@ from backend.src.application.services.payment import PaymentService
 from backend.src.application.services.register_user import RegisterUser
 from backend.src.application.services.registration_review import RegistrationReviewService
 from backend.src.application.services.rental import RentalService
+from backend.src.application.services.rental_closing import RentalClosingService
 from backend.src.application.services.rental_operation import RentalOperationService
 from backend.src.application.services.rental_request import RentalRequestService
 from backend.src.application.services.statistics import StatisticsService
@@ -30,6 +31,7 @@ from backend.src.infrastructure.database.unit_of_work import SqlAlchemyUnitOfWor
 from backend.src.infrastructure.storage.s3 import S3ObjectStorage
 from backend.src.infrastructure.utils.password_hasher import ArgonPasswordHasherABC
 from backend.src.infrastructure.utils.payment_http import HttpPaymentProvider
+from backend.src.infrastructure.utils.payment_receipt_pdf import ReportLabPaymentReceiptRenderer
 from backend.src.infrastructure.utils.rental_contract_pdf import ReportLabRentalContractRenderer
 
 
@@ -137,6 +139,10 @@ def get_rental_request_service() -> RentalRequestService:
 
 def get_rental_operation_service() -> RentalOperationService:
     return RentalOperationService(SqlAlchemyUnitOfWork(session_factory))
+
+
+def get_rental_closing_service() -> RentalClosingService:
+    return RentalClosingService(SqlAlchemyUnitOfWork(session_factory), ReportLabPaymentReceiptRenderer())
 
 
 def get_registration_storage() -> S3ObjectStorage:

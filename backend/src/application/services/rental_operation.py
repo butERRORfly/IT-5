@@ -26,7 +26,7 @@ from backend.src.application.ports.object_storage_repository import ObjectStorag
 from backend.src.application.services.client_access import get_accessible_rental
 from backend.src.application.services.file_storage import PreparedUpload, prepare_upload, upload_content_type
 from backend.src.application.services.get_current_user import CurrentUserContext
-from backend.src.application.services.payment import get_confirmed_payment
+from backend.src.application.services.payment import get_confirmed_payment, get_rental_receipt_key
 from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.domain.car import Car, CarStatus
 from backend.src.domain.files import UploadPurpose
@@ -141,10 +141,13 @@ class RentalOperationService:
             rental = replace(rental, actual_return_at=command.occurred_at, actual_return_location_id=location_id)
         return rental, status
 
-    def get_details(self, current: CurrentUserContext, rental_id: UUID) -> tuple[Rental, list[InspectionDocuments]]:
+    def get_details(
+            self, current: CurrentUserContext, rental_id: UUID,
+    ) -> tuple[Rental, list[InspectionDocuments], bool]:
         with self._uow as uow:
             rental = get_accessible_rental(uow, rental_id, current.client_id, current.roles)
-            return rental, uow.inspections.list_documents(rental.id)
+            has_receipt = get_rental_receipt_key(uow, rental) is not None
+            return rental, uow.inspections.list_documents(rental.id), has_receipt
 
     def download(
             self, current: CurrentUserContext, rental_id: UUID, inspection_id: UUID,
@@ -221,12 +224,12 @@ class RentalOperationService:
         picked_up_at = rental.actual_pickup_at
         if picked_up_at is None:
             raise ReturnPickupNotRecorded()
-        pickup_mileage = uow.inspections.get_stage_mileage(rental.id, InspectionType.PICKUP, picked_up_at)
-        if pickup_mileage is None:
+        pickup_inspection = uow.inspections.get_stage(rental.id, InspectionType.PICKUP, picked_up_at)
+        if pickup_inspection is None:
             raise ReturnPickupNotRecorded()
         if not picked_up_at <= command.occurred_at <= datetime.now(UTC):
             raise InvalidReturnEventTime()
-        if command.mileage < pickup_mileage:
+        if command.mileage < pickup_inspection.mileage:
             raise ReturnMileageBelowPickup()
         if car is None:
             raise CarNotFound()

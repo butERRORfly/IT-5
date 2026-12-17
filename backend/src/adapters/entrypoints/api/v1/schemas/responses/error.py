@@ -63,4 +63,7 @@ RENTAL_PICKUP_NOT_FOUND_RESPONSE = _describe_error("Договор, автомо
 RENTAL_PICKUP_CONFLICT_RESPONSE = _describe_error("Выдача уже зафиксирована или её условия не выполнены")
 RENTAL_RETURN_NOT_FOUND_RESPONSE = _describe_error("Договор, автомобиль, локация или загрузка не найдены")
 RENTAL_RETURN_CONFLICT_RESPONSE = _describe_error("Возврат уже зафиксирован или его условия не выполнены")
+RENTAL_CLOSE_NOT_FOUND_RESPONSE = _describe_error("Договор, автомобиль или сохранённая квитанция не найдены")
+RENTAL_CLOSE_CONFLICT_RESPONSE = _describe_error("Для закрытия нужны зафиксированный возврат, полная оплата и сверка")
+RENTAL_RECEIPT_NOT_FOUND_RESPONSE = _describe_error("Договор или квитанция не найдены")
 INSPECTION_DOCUMENT_NOT_FOUND_RESPONSE = _describe_error("Договор или вложение осмотра не найдены")
