@@ -52,4 +52,9 @@ GRANT INSERT ON TABLE public.clients, public.user_roles TO :"app_user";
 GRANT SELECT, INSERT, UPDATE (status, external_transaction_id, confirmed_at, receipt_file_url)
     ON TABLE public.payments TO :"app_user";
 
+GRANT SELECT ON TABLE public.v_car_summary, public.v_rental_summary, public.mv_monthly_revenue TO :"app_user";
+GRANT EXECUTE ON FUNCTION public.refresh_monthly_revenue() TO :"app_user";
+GRANT EXECUTE ON FUNCTION public.rental_cost(numeric, timestamptz, timestamptz),
+    public.car_has_booking(uuid, timestamptz, timestamptz, uuid) TO :"app_user";
+
 COMMIT;

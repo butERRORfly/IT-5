@@ -1,4 +1,5 @@
 from fastapi import APIRouter
+from backend.src.adapters.entrypoints.api.v1.statistics import statistics
 from backend.src.adapters.entrypoints.api.v1.fleet import fleet
 from backend.src.adapters.entrypoints.api.v1.payments import payments
 from backend.src.adapters.entrypoints.api.v1.files import uploads
@@ -33,6 +34,7 @@ api_router.include_router(payments.router, tags=["Оплата аренды"])
 
 api_router.include_router(fleet.router, tags=["Автопарк"])
 api_router.include_router(fleet.admin_router, tags=["Управление автопарком"])
+api_router.include_router(statistics.router, tags=["Статистика"])
 
 # Pages.
 api_router.include_router(auth_pages.router)

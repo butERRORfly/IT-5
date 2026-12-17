@@ -14,6 +14,7 @@ from backend.src.infrastructure.database.repositories.rental_request import (
     PostgresRentalRepository,
     PostgresRentalRequestRepository,
 )
+from backend.src.infrastructure.database.repositories.statistics import PostgresStatisticsRepository
 from backend.src.infrastructure.database.repositories.user import PostgresUserRepository
 from backend.src.infrastructure.database.repositories.user_session import (
     PostgresUserSessionRepositoryABC,
@@ -40,6 +41,7 @@ class SqlAlchemyUnitOfWork(UnitOfWorkABC):
         self.fleet = PostgresFleetRepository(session)
         self.rentals = PostgresRentalRepository(session)
         self.payments = PostgresPaymentRepository(session)
+        self.statistics = PostgresStatisticsRepository(session)
         self.rental_requests = PostgresRentalRequestRepository(session)
         self.registration_requests = PostgresRegistrationRequestRepository(session)
         return self

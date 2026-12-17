@@ -6,6 +6,7 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Numeric, St
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.src.infrastructure.database.models.base import Base
+from backend.src.infrastructure.database.models.rental_status import RentalStatus
 
 
 class Rental(Base):
@@ -23,7 +24,7 @@ class Rental(Base):
     end_date: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     daily_rate_at_booking: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     total_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2))
-    status: Mapped[str] = mapped_column(ForeignKey("rental_statuses.code"))
+    status: Mapped[str] = mapped_column(ForeignKey(RentalStatus.code))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     actual_pickup_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
