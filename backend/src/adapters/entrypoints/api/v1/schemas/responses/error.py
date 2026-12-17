@@ -3,6 +3,9 @@ from pydantic import BaseModel
 from backend.src.infrastructure.constants.constants import (
     ACCESS_FORBIDDEN_DESCRIPTION,
     AUTHENTICATION_REQUIRED_DESCRIPTION,
+    FLEET_AUTH_ERROR_DESCRIPTIONS,
+    FLEET_CONFLICT_DESCRIPTION,
+    FLEET_NOT_FOUND_DESCRIPTION,
     PAYMENT_CONFLICT_DESCRIPTION,
     PAYMENT_ERROR_DESCRIPTIONS,
     PAYMENT_RECONCILE_NOT_FOUND_DESCRIPTION,
@@ -38,6 +41,12 @@ RENTAL_DRAFT_CONFLICT_RESPONSE = _describe_error("Статус заявки ил
 RENTAL_SIGN_NOT_FOUND_RESPONSE = _describe_error("Договор или загрузка не найдены")
 RENTAL_SIGN_CONFLICT_RESPONSE = _describe_error("Договор уже подписан, недоступен или возник конфликт резерва")
 RENTAL_CANCEL_CONFLICT_RESPONSE = _describe_error("Договор нельзя отменить в текущем состоянии")
+FLEET_AUTH_ERROR_RESPONSES = {
+    status_code: _describe_error(description)
+    for status_code, description in FLEET_AUTH_ERROR_DESCRIPTIONS.items()
+}
+FLEET_NOT_FOUND_RESPONSE = _describe_error(FLEET_NOT_FOUND_DESCRIPTION)
+FLEET_CONFLICT_RESPONSE = _describe_error(FLEET_CONFLICT_DESCRIPTION)
 PAYMENT_ERROR_RESPONSES = {
     status_code: _describe_error(description)
     for status_code, description in PAYMENT_ERROR_DESCRIPTIONS.items()

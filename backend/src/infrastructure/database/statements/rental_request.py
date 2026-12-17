@@ -26,6 +26,20 @@ def approved_client_id_statement(user_id: UUID) -> Select[UUID]:
     )
 
 
+def blocking_rentals(car_id):
+    return select(Rental.id).where(
+        Rental.car_id == car_id,
+        Rental.status.in_((RentalStatus.RESERVED, RentalStatus.CONFIRMED, RentalStatus.ACTIVE)),
+    )
+
+
+def overlapping_rentals(car_id, start_at: datetime, end_at: datetime):
+    return blocking_rentals(car_id).where(
+        Rental.start_date < end_at,
+        Rental.end_date > start_at,
+    )
+
+
 def rental_overlap_statement(
     car_id: UUID, start_at: datetime, end_at: datetime, *, exclude_id: UUID | None = None,
 ) -> Select[bool]:
