@@ -33,6 +33,35 @@ class RentalResponseSchema(BaseModel):
     closed_at: datetime | None
 
 
+class RentalListItemSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    request_id: UUID
+    client_id: UUID
+    car_id: UUID
+    contract_number: str
+    status: RentalStatus
+    pickup_location_id: UUID
+    return_location_id: UUID
+    start_date: datetime
+    end_date: datetime
+    created_at: datetime
+    signed_at: datetime | None
+    actual_pickup_at: datetime | None
+    actual_return_at: datetime | None
+    actual_return_location_id: UUID | None
+    closed_at: datetime | None
+    is_returned: bool = Field(description="Фактическое время возврата зафиксировано")
+
+
+class RentalPageSchema(BaseModel):
+    items: list[RentalListItemSchema]
+    page: int
+    page_size: int
+    total: int
+
+
 class InspectionDocumentsSchema(BaseModel):
     inspection_id: UUID
     inspection_type: InspectionType

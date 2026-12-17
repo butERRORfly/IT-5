@@ -28,7 +28,7 @@ from backend.src.application.services.unit_of_work import UnitOfWorkABC
 from backend.src.domain.car import Car, CarStatus
 from backend.src.domain.files import UploadPurpose
 from backend.src.domain.payment import PaymentStatus
-from backend.src.domain.rental import Rental, RentalContractDetails, RentalStatus
+from backend.src.domain.rental import Rental, RentalContractDetails, RentalListFilters, RentalListItem, RentalStatus
 from backend.src.domain.rental_request import RentalRequestStatus
 from backend.src.infrastructure.constants.constants import MAX_DOCUMENT_BYTES, MAX_PRICE, CENT
 
@@ -86,6 +86,10 @@ class RentalService:
     def get(self, current: CurrentUserContext, rental_id: UUID) -> Rental:
         with self._uow as uow:
             return self._get_accessible_rental(uow, current, rental_id)
+
+    def list_rentals(self, filters: RentalListFilters) -> tuple[list[RentalListItem], int]:
+        with self._uow as uow:
+            return uow.rentals.list_rentals(filters)
 
     def sign(
             self,

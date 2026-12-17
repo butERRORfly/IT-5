@@ -2,10 +2,10 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import Select, Update, func, select, update
+from sqlalchemy import Select, Update, func, select, true, update
 from sqlalchemy.orm import aliased, defer
 
-from backend.src.domain.rental import RentalStatus
+from backend.src.domain.rental import RentalListFilters, RentalStatus
 from backend.src.infrastructure.database.models.car import Car
 from backend.src.infrastructure.database.models.client import Client
 from backend.src.infrastructure.database.models.registration_request import RegistrationRequest
@@ -93,6 +93,33 @@ def rental_by_id_statement(
     if for_update:
         statement = statement.with_for_update().execution_options(populate_existing=True)
     return statement
+
+
+def rental_page_statement(filters: RentalListFilters) -> Select:
+    conditions = [
+        column == value
+        for column, value in ((Rental.id, filters.id), (Rental.status, filters.status), (Rental.car_id, filters.car_id))
+        if value is not None
+    ]
+    if filters.period_from is not None and filters.period_to is not None:
+        conditions.extend((Rental.start_date < filters.period_to, Rental.end_date > filters.period_from))
+
+    page = (
+        select(
+            Rental.id, Rental.request_id, Rental.client_id, Rental.car_id, Rental.contract_number, Rental.status,
+            Rental.pickup_location_id, Rental.return_location_id, Rental.start_date, Rental.end_date,
+            Rental.created_at, Rental.signed_at, Rental.actual_pickup_at, Rental.actual_return_at,
+            Rental.actual_return_location_id, Rental.closed_at, Rental.actual_return_at.is_not(None).label("is_returned"),
+        )
+        .where(*conditions)
+        .order_by(Rental.id.desc())
+        .offset((filters.page - 1) * filters.page_size)
+        .limit(filters.page_size)
+        .subquery("rental_page")
+    )
+    count = select(func.count().label("total")).select_from(Rental).where(*conditions).subquery("rental_count")
+    # One snapshot for the count and page. The count remains available for an empty page.
+    return select(page, count.c.total).select_from(count.outerjoin(page, true())).order_by(page.c.id.desc())
 
 
 def rental_contract_details_statement(rental_id: UUID) -> Select:

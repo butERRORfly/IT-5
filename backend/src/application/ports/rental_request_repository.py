@@ -5,7 +5,7 @@ from uuid import UUID
 
 from backend.src.domain.car import Car
 from backend.src.domain import fleet
-from backend.src.domain.rental import Rental, RentalContractDetails
+from backend.src.domain.rental import Rental, RentalContractDetails, RentalListFilters, RentalListItem
 from backend.src.domain.registration_request import RegistrationRequest
 from backend.src.domain.rental_request import RentalRequest
 
@@ -91,6 +91,9 @@ class RentalRepositoryABC(ABC):
     def get_by_id(
             self, rental_id: UUID, *, client_id: UUID | None = None, for_update: bool = False,
     ) -> Rental | None: ...
+
+    @abstractmethod
+    def list_rentals(self, filters: RentalListFilters) -> tuple[list[RentalListItem], int]: ...
 
     @abstractmethod
     def get_contract_details(self, rental_id: UUID) -> RentalContractDetails | None: ...

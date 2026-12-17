@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 
 from backend.src.adapters.entrypoints.api.v1.auth.csrf import require_csrf
 from backend.src.adapters.entrypoints.api.v1.dependencies import (
@@ -9,8 +9,10 @@ from backend.src.adapters.entrypoints.api.v1.dependencies import (
     get_registration_storage,
     get_rental_closing_service,
     get_rental_operation_service,
+    get_rental_service,
 )
 from backend.src.adapters.entrypoints.api.v1.rentals.inspection_documents import inspection_document_links
+from backend.src.adapters.entrypoints.api.v1.schemas.requests.rental import RentalListQuery
 from backend.src.adapters.entrypoints.api.v1.schemas.requests.rental_operation import (
     CloseRentalRequestSchema,
     PickupRequestSchema,
@@ -31,13 +33,37 @@ from backend.src.adapters.entrypoints.api.v1.schemas.responses.error import (
 from backend.src.adapters.entrypoints.api.v1.schemas.responses.rental import (
     CloseRentalResponseSchema,
     PickupResponseSchema,
+    RentalPageSchema,
     ReturnResponseSchema,
 )
+from backend.src.application.services.rental import RentalService
 from backend.src.application.services.rental_closing import RentalClosingService
 from backend.src.application.services.rental_operation import Pickup, RentalOperationService, Return
+from backend.src.domain.rental import RentalListFilters
 from backend.src.domain.user import User
 
 router = APIRouter(prefix="/admin/rentals")
+
+
+@router.get(
+    "",
+    summary="Реестр договоров аренды с фильтрами",
+    dependencies=[Depends(get_admin_session)],
+    responses={
+        401: AUTHENTICATION_REQUIRED_RESPONSE,
+        403: ACCESS_FORBIDDEN_RESPONSE,
+        422: VALIDATION_ERROR_RESPONSE,
+    },
+)
+def list_admin_rentals(
+        query: Annotated[RentalListQuery, Query()],
+        service: Annotated[RentalService, Depends(get_rental_service)],
+) -> RentalPageSchema:
+    filters = RentalListFilters(**query.model_dump())
+    items, total = service.list_rentals(filters)
+    return RentalPageSchema.model_validate({
+        "items": items, "page": filters.page, "page_size": filters.page_size, "total": total,
+    })
 
 
 @router.post(

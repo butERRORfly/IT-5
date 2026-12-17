@@ -11,7 +11,7 @@ from backend.src.application.ports.rental_request_repository import (
 )
 from backend.src.domain.registration_request import RegistrationRequest as DomainRegistrationRequest
 from backend.src.domain.rental import Rental as RentalEntity
-from backend.src.domain.rental import RentalContractDetails, RentalStatus
+from backend.src.domain.rental import RentalContractDetails, RentalListFilters, RentalListItem, RentalStatus
 from backend.src.domain.rental_request import RentalRequest, RentalRequestStatus
 from backend.src.infrastructure.database.models.client import Client
 from backend.src.infrastructure.database.models.rental import Rental
@@ -32,6 +32,7 @@ from backend.src.infrastructure.database.statements.rental_request import (
     rental_cost_statement,
     rental_exists_for_request_statement,
     rental_overlap_statement,
+    rental_page_statement,
     reserve_rental_statement,
     return_rental_statement,
 )
@@ -92,6 +93,18 @@ class PostgresRentalRepository(RentalRepositoryABC):
     ) -> RentalEntity | None:
         statement = rental_by_id_statement(rental_id, client_id=client_id, for_update=for_update)
         return self._to_rental(self._session.scalars(statement).one_or_none())
+
+    def list_rentals(self, filters: RentalListFilters) -> tuple[list[RentalListItem], int]:
+        rows = self._session.execute(rental_page_statement(filters)).mappings().all()
+        items = []
+        for row in rows:
+            if row["id"] is None:
+                continue
+            values = dict(row)
+            values.pop("total")
+            values["status"] = RentalStatus(values["status"])
+            items.append(RentalListItem(**values))
+        return items, rows[0]["total"]
 
     @staticmethod
     def _to_rental(rental: Rental | None) -> RentalEntity | None:
