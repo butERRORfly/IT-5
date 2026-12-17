@@ -14,7 +14,7 @@ from backend.src.adapters.entrypoints.api.v1.rental_requests import rental_reque
 from backend.src.adapters.entrypoints.api.v1.index import index
 from backend.src.adapters.entrypoints.api.v1.health import health
 from backend.src.adapters.entrypoints.api.v1.auth import auth_pages, login, logout, me, register
-from backend.src.adapters.entrypoints.api.v1.rentals import rentals
+from backend.src.adapters.entrypoints.api.v1.rentals import admin_rentals, inspection_documents, rentals
 
 api_router = APIRouter()
 
@@ -30,6 +30,8 @@ api_router.include_router(registration_requests.router, tags=["Анкеты на
 api_router.include_router(admin.router, tags=["Рассмотрение анкет"])
 api_router.include_router(rental_requests.router, tags=["Заявки на аренду"])
 api_router.include_router(rentals.router, tags=["Договоры аренды"])
+api_router.include_router(admin_rentals.router, tags=["Исполнение договоров аренды"])
+api_router.include_router(inspection_documents.router, tags=["Документы договорных осмотров"])
 api_router.include_router(payments.router, tags=["Оплата аренды"])
 
 api_router.include_router(fleet.router, tags=["Автопарк"])

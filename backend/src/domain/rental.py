@@ -15,6 +15,38 @@ class RentalStatus(StrEnum):
 
 
 @dataclass(frozen=True)
+class RentalListFilters:
+    id: UUID | None
+    status: RentalStatus | None
+    car_id: UUID | None
+    period_from: datetime | None
+    period_to: datetime | None
+    page: int
+    page_size: int
+
+
+@dataclass(frozen=True)
+class RentalListItem:
+    id: UUID
+    request_id: UUID
+    client_id: UUID
+    car_id: UUID
+    contract_number: str
+    status: RentalStatus
+    pickup_location_id: UUID
+    return_location_id: UUID
+    start_date: datetime
+    end_date: datetime
+    created_at: datetime
+    signed_at: datetime | None
+    actual_pickup_at: datetime | None
+    actual_return_at: datetime | None
+    actual_return_location_id: UUID | None
+    closed_at: datetime | None
+    is_returned: bool
+
+
+@dataclass(frozen=True)
 class Rental:
     id: UUID
     request_id: UUID

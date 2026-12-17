@@ -5,7 +5,7 @@ from uuid import UUID
 
 from backend.src.domain.car import Car
 from backend.src.domain import fleet
-from backend.src.domain.rental import Rental, RentalContractDetails
+from backend.src.domain.rental import Rental, RentalContractDetails, RentalListFilters, RentalListItem
 from backend.src.domain.registration_request import RegistrationRequest
 from backend.src.domain.rental_request import RentalRequest
 
@@ -93,6 +93,9 @@ class RentalRepositoryABC(ABC):
     ) -> Rental | None: ...
 
     @abstractmethod
+    def list_rentals(self, filters: RentalListFilters) -> tuple[list[RentalListItem], int]: ...
+
+    @abstractmethod
     def get_contract_details(self, rental_id: UUID) -> RentalContractDetails | None: ...
 
     @abstractmethod
@@ -103,6 +106,15 @@ class RentalRepositoryABC(ABC):
 
     @abstractmethod
     def mark_confirmed(self, rental_id: UUID) -> None: ...
+
+    @abstractmethod
+    def mark_picked_up(self, rental_id: UUID, occurred_at: datetime) -> None: ...
+
+    @abstractmethod
+    def mark_returned(self, rental_id: UUID, occurred_at: datetime, location_id: UUID) -> None: ...
+
+    @abstractmethod
+    def mark_completed(self, rental_id: UUID, closed_at: datetime) -> None: ...
 
     @abstractmethod
     def mark_cancelled(self, rental_id: UUID) -> None: ...

@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
@@ -8,6 +8,7 @@ from pydantic import (
     StringConstraints, field_validator, model_validator,
 )
 
+from backend.src.adapters.entrypoints.api.v1.schemas.requests.period_page import PeriodPageQuery
 from backend.src.domain.car import CarStatus
 from backend.src.domain.fleet import CarDisposalType, CarDocumentType, CarInspectionResult
 from backend.src.infrastructure.constants.constants import MAX_PRICE
@@ -94,9 +95,7 @@ class CarDisposalCreateSchema(BaseModel):
     document_upload_id: UUID
 
 
-class CarListQuery(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+class CarListQuery(PeriodPageQuery):
     id: UUID | None = None
     status: CarStatus | None = None
     location_id: UUID | None = None
@@ -106,18 +105,3 @@ class CarListQuery(BaseModel):
     period_to: AwareDatetime | None = Field(
         default=None, description="Конец интервала поиска блокирующих договоров, исключительно",
     )
-    page: int = Field(default=1, ge=1, le=2_147_483_647)
-    page_size: int = Field(default=50, ge=1, le=100)
-
-    @field_validator("period_from", "period_to", mode="before")
-    @classmethod
-    def parse_period(cls, value: object) -> object:
-        return datetime.fromisoformat(value) if isinstance(value, str) else value
-
-    @model_validator(mode="after")
-    def check_period(self) -> "CarListQuery":
-        if (self.period_from is None) != (self.period_to is None):
-            raise ValueError("Передайте обе границы периода")
-        if self.period_from is not None and self.period_to is not None and self.period_from >= self.period_to:
-            raise ValueError("Конец периода должен быть позже начала")
-        return self

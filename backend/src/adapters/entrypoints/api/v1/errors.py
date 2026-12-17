@@ -36,6 +36,23 @@ from backend.src.application.exceptions.registration_request import (
     RegistrationRequestNotFound,
     RegistrationRequestPending,
 )
+from backend.src.application.exceptions.rental_operation import (
+    InspectionDocumentNotFound,
+    InvalidRentalEventTime,
+    InvalidReturnEventTime,
+    PickupAlreadyRecorded,
+    PickupIdentityNotVerified,
+    PickupInspectionFailed,
+    PickupLocationMismatch,
+    RentalDiscrepanciesUnresolved,
+    RentalPaymentNotConfirmed,
+    RentalReceiptNotFound,
+    RentalResolutionNoteRequired,
+    RentalReturnNotRecorded,
+    ReturnAlreadyRecorded,
+    ReturnMileageBelowPickup,
+    ReturnPickupNotRecorded,
+)
 from backend.src.application.exceptions.rental_request import (
     CarNotFound,
     ClientApprovalRequired,
@@ -135,6 +152,21 @@ _UPLOAD_ERRORS: dict[type[UploadError], tuple[int, str, str]] = {
 }
 
 _RENTAL_REQUEST_ERRORS: dict[type[RentalRequestError], tuple[int, str, str]] = {
+    PickupAlreadyRecorded: (409, "PICKUP_ALREADY_RECORDED", "Выдача автомобиля уже зафиксирована"),
+    PickupIdentityNotVerified: (422, "IDENTITY_NOT_VERIFIED", "Подтвердите проверку личности и водительского удостоверения"),
+    PickupInspectionFailed: (422, "PICKUP_INSPECTION_FAILED", "Для выдачи автомобиль должен успешно пройти осмотр"),
+    PickupLocationMismatch: (409, "PICKUP_LOCATION_MISMATCH", "Автомобиль не находится в плановой точке выдачи"),
+    RentalPaymentNotConfirmed: (409, "PAYMENT_NOT_CONFIRMED", "Для выдачи требуется подтверждённая оплата полной стоимости"),
+    InvalidRentalEventTime: (422, "INVALID_EVENT_TIME", "Время выдачи должно быть после оформления договора и не позже текущего времени"),
+    ReturnAlreadyRecorded: (409, "RETURN_ALREADY_RECORDED", "Возврат автомобиля уже зафиксирован"),
+    ReturnPickupNotRecorded: (409, "PICKUP_NOT_RECORDED", "Для возврата необходимы факт выдачи и однозначный осмотр при выдаче"),
+    InvalidReturnEventTime: (422, "INVALID_EVENT_TIME", "Время возврата должно быть не раньше выдачи и не позже текущего времени"),
+    ReturnMileageBelowPickup: (422, "MILEAGE_BELOW_PICKUP", "Пробег при возврате не может быть меньше пробега при выдаче"),
+    RentalReturnNotRecorded: (409, "RETURN_NOT_RECORDED", "Для закрытия необходимо зафиксировать возврат автомобиля"),
+    RentalDiscrepanciesUnresolved: (409, "DISCREPANCIES_UNRESOLVED", "Подтвердите сверку договора и разрешение расхождений"),
+    RentalResolutionNoteRequired: (422, "RESOLUTION_NOTE_REQUIRED", "Укажите пояснение по расхождениям при возврате"),
+    RentalReceiptNotFound: (404, "RENTAL_RECEIPT_NOT_FOUND", "Квитанция по договору не найдена"),
+    InspectionDocumentNotFound: (404, "INSPECTION_DOCUMENT_NOT_FOUND", "Вложение осмотра не найдено"),
     PaymentNotFound: (404, "PAYMENT_NOT_FOUND", "Попытка оплаты не найдена"),
     PaymentPending: (409, "PAYMENT_PENDING", "Сначала выполните сверку незавершённой оплаты"),
     PaymentAlreadyConfirmed: (409, "PAYMENT_ALREADY_CONFIRMED", "Оплата уже подтверждена"),
@@ -185,7 +217,7 @@ def auth_request_error_response(request: Request, error: AuthRequestError) -> JS
 def rental_request_error_response(request: Request, error: RentalRequestError) -> JSONResponse:
     request_id = getattr(request.state, "request_id", None) or str(uuid4())
     status_code, code, message = _RENTAL_REQUEST_ERRORS[type(error)]
-    field = error.field if isinstance(error, (InvalidRentalPeriod, LocationNotFound)) else None
+    field = getattr(error, "field", None)
     return _error_response(status_code, code, message, request_id, field)
 
 
