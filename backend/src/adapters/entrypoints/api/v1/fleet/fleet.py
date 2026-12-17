@@ -46,21 +46,31 @@ admin_router = APIRouter(
 )
 
 
-@router.get("/cars", response_model=list[AvailableCarSchema], dependencies=[Depends(require_client)])
+@router.get(
+    "/cars",
+    summary="Список доступных автомобилей",
+    response_model=list[AvailableCarSchema],
+    dependencies=[Depends(require_client)],
+)
 def list_available_cars(
         service: Annotated[FleetService, Depends(get_fleet_service)],
 ) -> list[fleet.FleetCar]:
     return service.available_cars()
 
 
-@router.get("/locations", response_model=list[LocationSchema], dependencies=[Depends(require_client)])
+@router.get(
+    "/locations",
+    summary="Список пунктов выдачи и возврата",
+    response_model=list[LocationSchema],
+    dependencies=[Depends(require_client)],
+)
 def list_locations(
         service: Annotated[FleetService, Depends(get_fleet_service)],
 ) -> list[fleet.FleetLocation]:
     return service.locations()
 
 
-@admin_router.get("")
+@admin_router.get("", summary="Реестр автомобилей с фильтрами")
 def list_admin_cars(
         query: Annotated[CarListQuery, Query()],
         session: Annotated[tuple[User, UUID], Depends(get_admin_session)],
@@ -73,7 +83,7 @@ def list_admin_cars(
     })
 
 
-@admin_router.get("/{id}", responses={404: FLEET_NOT_FOUND_RESPONSE})
+@admin_router.get("/{id}", summary="Карточка автомобиля", responses={404: FLEET_NOT_FOUND_RESPONSE})
 def get_admin_car(
         id: UUID,
         session: Annotated[tuple[User, UUID], Depends(get_admin_session)],
@@ -87,6 +97,7 @@ def get_admin_car(
 
 @admin_router.post(
     "", status_code=201,
+    summary="Регистрация автомобиля в автопарке",
     responses={404: FLEET_NOT_FOUND_RESPONSE, 409: FLEET_CONFLICT_RESPONSE, 503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE},
 )
 def register_car(
@@ -106,7 +117,11 @@ def register_car(
     return CarWithDocumentsSchema.model_validate({**asdict(car), "documents": documents})
 
 
-@admin_router.patch("/{id}", responses={404: FLEET_NOT_FOUND_RESPONSE, 409: FLEET_CONFLICT_RESPONSE})
+@admin_router.patch(
+    "/{id}",
+    summary="Обновление данных автомобиля",
+    responses={404: FLEET_NOT_FOUND_RESPONSE, 409: FLEET_CONFLICT_RESPONSE},
+)
 def edit_car(
         id: UUID,
         payload: CarUpdateSchema,
@@ -122,6 +137,7 @@ def edit_car(
 
 @admin_router.post(
     "/{id}/inspections", status_code=201,
+    summary="Регистрация осмотра автомобиля",
     responses={404: FLEET_NOT_FOUND_RESPONSE, 409: FLEET_CONFLICT_RESPONSE, 503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE},
 )
 def inspect_car(
@@ -147,6 +163,7 @@ def inspect_car(
 
 @admin_router.post(
     "/{id}/disposal", status_code=201,
+    summary="Оформление выбытия автомобиля",
     responses={404: FLEET_NOT_FOUND_RESPONSE, 409: FLEET_CONFLICT_RESPONSE, 503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE},
 )
 def dispose_car(
@@ -170,6 +187,7 @@ def dispose_car(
 
 @admin_router.get(
     "/{id}/documents/{file_type}/{record_id}", response_class=Response,
+    summary="Скачивание файла по автомобилю",
     responses={200: FILE_DOWNLOAD_RESPONSE, 404: FLEET_NOT_FOUND_RESPONSE, 503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE},
 )
 def download_fleet_file(

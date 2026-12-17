@@ -24,6 +24,7 @@ router = APIRouter(prefix="/auth")
 
 @router.post(
     "/register",
+    summary="Регистрация учётной записи",
     response_model=UserCreateResponseSchema,
     status_code=201,
     responses={

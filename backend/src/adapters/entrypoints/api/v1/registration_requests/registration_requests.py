@@ -54,6 +54,7 @@ router = APIRouter(prefix="/registration-requests")
 
 @router.get(
     "",
+    summary="История собственных регистрационных анкет",
     responses={401: AUTHENTICATION_REQUIRED_RESPONSE, 422: VALIDATION_ERROR_RESPONSE},
 )
 def list_own_registration_requests(
@@ -76,6 +77,7 @@ def list_own_registration_requests(
 
 @router.get(
     "/{request_id}",
+    summary="Карточка собственной регистрационной анкеты",
     responses={
         401: AUTHENTICATION_REQUIRED_RESPONSE,
         404: REGISTRATION_REQUEST_NOT_FOUND_RESPONSE,
@@ -95,6 +97,7 @@ def get_own_registration_request(
 
 @router.post(
     "",
+    summary="Подача регистрационной анкеты",
     status_code=201,
     description="Укажите два upload_id или приложите два файла.",
     responses={
@@ -131,6 +134,7 @@ def submit_registration_request(
 
 @router.get(
     "/{request_id}/documents/{document_id}",
+    summary="Скачивание документа собственной регистрационной анкеты",
     responses={
         200: FILE_DOWNLOAD_RESPONSE,
         401: AUTHENTICATION_REQUIRED_RESPONSE,

@@ -16,7 +16,7 @@ from backend.src.infrastructure.constants.constants import REGISTRATION_HISTORY_
 router = APIRouter(prefix="/users/registration-requests", include_in_schema=False)
 
 
-@router.get("")
+@router.get("", summary="Страница истории регистрационных анкет пользователя")
 def registration_history_page(
         request: Request,
         user: Annotated[User | None, Depends(get_current_user_or_none)],
@@ -37,7 +37,7 @@ def registration_history_page(
     )
 
 
-@router.get("/{request_id}")
+@router.get("/{request_id}", summary="Страница регистрационной анкеты пользователя")
 def own_registration_request_page(
         request_id: UUID,
         request: Request,

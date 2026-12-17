@@ -18,6 +18,7 @@ router = APIRouter(prefix="/auth")
 
 @router.post(
     "/logout",
+    summary="Завершение текущей сессии",
     status_code=204,
     response_class=Response,
     responses={

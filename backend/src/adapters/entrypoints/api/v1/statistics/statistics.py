@@ -110,7 +110,7 @@ def car_ranking(
 
 
 
-@router.post("/monthly-revenue/refresh", status_code=204)
+@router.post("/monthly-revenue/refresh", summary="Обновление снимка помесячной выручки", status_code=204)
 def refresh_monthly_revenue(
         request: Request,
         session: Annotated[tuple[User, UUID], Depends(get_admin_session)],

@@ -15,19 +15,28 @@ from backend.src.infrastructure.storage.s3 import S3ObjectStorage
 router = APIRouter()
 
 
-@router.get("/health/live")
+@router.get("/health/live", summary="Проверка работы приложения")
 def liveness() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@router.get("/health/ready", response_model=dict[str, str], responses={503: DATABASE_NOT_READY_RESPONSE})
+@router.get(
+    "/health/ready",
+    summary="Проверка готовности базы данных",
+    response_model=dict[str, str],
+    responses={503: DATABASE_NOT_READY_RESPONSE},
+)
 def readiness(request: Request) -> dict[str, str] | JSONResponse:
     if not is_database_ready():
         return database_not_ready_response(request)
     return {"status": "ok"}
 
 
-@router.get("/health/storage", responses={503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE})
+@router.get(
+    "/health/storage",
+    summary="Проверка доступности хранилища документов",
+    responses={503: DOCUMENT_STORAGE_UNAVAILABLE_RESPONSE},
+)
 def storage_health(
         storage: Annotated[S3ObjectStorage, Depends(get_registration_storage)],
 ) -> dict[str, str]:

@@ -35,6 +35,7 @@ router = APIRouter(prefix="/rentals")
 
 @router.get(
     "/{id}",
+    summary="Карточка договора аренды",
     response_model=RentalResponseSchema,
     responses={
         401: AUTHENTICATION_REQUIRED_RESPONSE,
@@ -53,6 +54,7 @@ def get_rental(
 
 @router.get(
     "/{id}/contract",
+    summary="Скачивание договора аренды в PDF",
     response_class=Response,
     responses={
         200: PDF_DOWNLOAD_RESPONSE,
@@ -75,6 +77,7 @@ def download_rental_contract(
 
 @router.post(
     "/{id}/sign",
+    summary="Подписание договора и резервирование автомобиля",
     response_model=RentalResponseSchema,
     dependencies=[Depends(require_session_csrf)],
     responses={
@@ -97,6 +100,7 @@ def sign_rental(
 
 @router.post(
     "/{id}/cancel",
+    summary="Отмена договора аренды",
     response_model=RentalResponseSchema,
     dependencies=[Depends(require_session_csrf)],
     responses={
